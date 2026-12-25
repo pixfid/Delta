@@ -1,0 +1,89 @@
+import AVFoundation
+import Foundation
+import Testing
+@testable import Delta
+
+private let environment = ProcessInfo.processInfo.environment
+
+/// Runs against a real CueSonic server: see "Tests" in README.md.
+@Suite(.enabled(if: environment["DELTA_SERVER"] != nil), .serialized)
+@MainActor struct LiveServerTests {
+    private func repository() async throws -> SubsonicRepository {
+        let session = try await AuthenticationService().connect(
+            address: environment["DELTA_SERVER"]!, username: environment["DELTA_USER"] ?? "", password: environment["DELTA_PASSWORD"] ?? "")
+        return SubsonicRepository(client: APIClient(session: session))
+    }
+
+    @Test func wrongPasswordIsRefused() async {
+        await #expect(throws: APIError.unauthorized) {
+            try await AuthenticationService().connect(address: environment["DELTA_SERVER"]!, username: environment["DELTA_USER"] ?? "", password: "wrong")
+        }
+    }
+
+    @Test func browses() async throws {
+        let repository = try await repository()
+        for sort in AlbumSort.allCases { _ = try await repository.albums(sort: sort, genre: nil, offset: 0, count: 5) }
+        let album = try #require(try await repository.albums(sort: .name, genre: nil, offset: 0, count: 1).first)
+        let songs = try await repository.album(id: album.id).songs
+        #expect(!songs.isEmpty)
+        #expect(try await !repository.artists().isEmpty)
+        #expect(try await repository.search(String(album.name.prefix(4))).albums.contains { $0.id == album.id })
+        _ = try await (repository.genres(), repository.playlists(), repository.favorites(), repository.randomSongs(count: 5))
+        if let cover = album.artworkID { #expect(try await ArtworkCache.decode(repository.artworkData(id: cover, size: 256), size: 256) != nil) }
+    }
+
+    @Test func favouritesAndQueueRoundTrip() async throws {
+        let repository = try await repository()
+        let songs = try await repository.randomSongs(count: 3)
+        let first = try #require(songs.first)
+        try await repository.setFavorite(true, id: first.id, kind: .song)
+        #expect(try await repository.favorites().songs.contains { $0.id == first.id })
+        try await repository.setFavorite(false, id: first.id, kind: .song)
+        #expect(try await !repository.favorites().songs.contains { $0.id == first.id })
+        try await repository.saveQueue(songIDs: songs.map(\.id), currentID: first.id, position: 12.5)
+        let queue = try #require(try await repository.savedQueue())
+        #expect(queue.songs.map(\.id) == songs.map(\.id))
+        #expect(queue.position == 12.5)
+    }
+
+    /// The real engine: starts, seeks, and passes to the next song by itself.
+    @Test(arguments: AudioQuality.allCases)
+    func playsSeeksAndAdvances(quality: AudioQuality) async throws {
+        let repository = try await repository()
+        let album = try #require(try await repository.albums(sort: .name, genre: nil, offset: 0, count: 50).first { $0.songCount > 1 })
+        try await playAcrossTheSeam(of: album, repository, quality)
+    }
+
+    /// Whatever containers the library holds: FLAC, MP3, ALAC, Opus, CUE images.
+    @Test func playsEveryKindOfFile() async throws {
+        let repository = try await repository()
+        var kinds: Set<String> = []
+        for album in try await repository.albums(sort: .name, genre: nil, offset: 0, count: 50) where album.songCount > 1 {
+            guard let suffix = try await repository.album(id: album.id).songs.first?.suffix, kinds.insert(suffix).inserted else { continue }
+            try await playAcrossTheSeam(of: album, repository, .original)
+        }
+        print("played containers:", kinds.sorted())
+    }
+
+    private func playAcrossTheSeam(of album: Album, _ repository: SubsonicRepository, _ quality: AudioQuality) async throws {
+        let songs = try await repository.album(id: album.id).songs
+        let store = LocalStore(directory: temporaryDirectory()), engine = AVPlaybackEngine()
+        let playback = PlaybackController(engine: engine, repository: repository, store: store, history: HistoryStore(store: store), quality: { quality })
+        playback.play(songs)
+        #expect(await wait { playback.status == .playing && playback.clock.position > 0.5 })
+        let end = playback.clock.duration - 2
+        playback.seek(to: end)
+        #expect(await wait { playback.clock.position > end || playback.current?.song.id == songs[1].id })
+        #expect(await wait { playback.current?.song.id == songs[1].id && playback.clock.position > 0.5 })
+        #expect(playback.problem == nil)
+        playback.reset()
+    }
+
+    private func wait(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<400 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+}

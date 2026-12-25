@@ -1,0 +1,1 @@
+{"subsonic-response":{"status":"failed","version":"1.16.1","type":"cuesonic","serverVersion":"0.1.0","openSubsonic":true,"error":{"code":10,"message":"Required parameter is missing: id"}}}

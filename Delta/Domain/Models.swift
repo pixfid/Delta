@@ -1,0 +1,172 @@
+import Foundation
+
+struct Song: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    var title: String
+    var artist: String?
+    var artistID: String?
+    var album: String?
+    var albumID: String?
+    var track: Int?
+    var disc: Int?
+    /// Whole seconds, as the server reports them; 0 when unknown.
+    var duration: Int
+    var artworkID: String?
+    /// Container the server sends when nothing is transcoded.
+    var suffix: String?
+    var isStarred: Bool
+    /// Whether the source keeps every sample; nil when the server doesn't tell.
+    var isLossless: Bool?
+    /// What a station says about its stream, in kbps.
+    var bitRate: Int?
+    /// Everyone named in the tag, when there are several.
+    var artists: [ArtistLink]?
+
+    /// Stations and episodes play through the same queue but aren't in the library:
+    /// no favourites, history, play counts or conversion.
+    enum Kind { case music, station, episode }
+    /// The server marks them in the id, which saved queues keep as well.
+    var kind: Kind { id.hasPrefix("ir-") ? .station : id.hasPrefix("pe-") ? .episode : .music }
+}
+
+struct Station: Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var genre: String?
+    var bitRate: Int?
+    var artworkID: String?
+
+    var song: Song { Song(id: "ir-" + id, title: name, artist: genre, duration: 0, artworkID: artworkID, isStarred: false, bitRate: bitRate) }
+}
+
+struct Podcast: Identifiable, Hashable, Sendable {
+    let id: String
+    var title: String
+    var about: String?
+    var artworkID: String?
+}
+
+struct Episode: Identifiable, Hashable, Sendable {
+    var song: Song
+    var about: String?
+    var published: Date?
+    var id: String { song.id }
+}
+
+struct PodcastDetail: Hashable, Sendable {
+    let podcast: Podcast
+    let episodes: [Episode]
+}
+
+struct Album: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    var name: String
+    var artist: String?
+    var artistID: String?
+    var artworkID: String?
+    var songCount: Int
+    var duration: Int
+    var year: Int?
+    var isStarred: Bool
+    var artists: [ArtistLink]?
+}
+
+struct ArtistLink: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    let name: String
+}
+
+struct Artist: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    var name: String
+    var artworkID: String?
+    var albumCount: Int
+    var isStarred: Bool
+}
+
+struct Playlist: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    var name: String
+    var owner: String
+    var songCount: Int
+    var duration: Int
+    var artworkID: String?
+}
+
+struct ArtistSection: Identifiable, Hashable, Sendable {
+    let letter: String
+    let artists: [Artist]
+    var id: String { letter }
+}
+
+struct ArtistDetail: Hashable, Sendable {
+    let artist: Artist
+    let albums: [Album]
+}
+
+struct AlbumDetail: Hashable, Sendable {
+    let album: Album
+    let songs: [Song]
+}
+
+struct PlaylistDetail: Hashable, Sendable {
+    let playlist: Playlist
+    let songs: [Song]
+}
+
+/// Results of a search, and the shape of the favourites list.
+struct Catalog: Hashable, Sendable {
+    var artists: [Artist] = []
+    var albums: [Album] = []
+    var songs: [Song] = []
+    var isEmpty: Bool { artists.isEmpty && albums.isEmpty && songs.isEmpty }
+}
+
+/// Something opened from the search results.
+enum Found: Identifiable, Hashable, Codable, Sendable {
+    case artist(Artist), album(Album), song(Song)
+
+    /// With the kind: the server doesn't promise that ids of different kinds never meet.
+    var id: String {
+        switch self {
+        case .artist(let artist): "artist/" + artist.id
+        case .album(let album): "album/" + album.id
+        case .song(let song): "song/" + song.id
+        }
+    }
+}
+
+struct SavedQueue: Hashable, Sendable {
+    var songs: [Song]
+    var currentID: String?
+    var position: Double
+}
+
+enum AlbumSort: String, CaseIterable, Identifiable, Sendable {
+    case artist, name, newest, year, recent, frequent
+    var id: String { rawValue }
+}
+
+enum FavoriteKind: Sendable { case song, album, artist }
+
+/// What to ask for when the system couldn't play the usual stream.
+enum StreamFallback: CaseIterable, Sendable { case flac, mp3 }
+
+enum AudioQuality: String, CaseIterable, Identifiable, Codable, Sendable {
+    case original, high, medium, low
+    var id: String { rawValue }
+    /// MP3 bit rate in kbps; nil sends the source.
+    var bitRate: Int? {
+        switch self {
+        case .original: nil
+        case .high: 320
+        case .medium: 192
+        case .low: 128
+        }
+    }
+
+    /// Bit rate of the MP3 the server is asked for; nil when nothing is lost on the way.
+    func mp3BitRate(fallback: StreamFallback?) -> Int? {
+        fallback == .flac ? nil : bitRate ?? (fallback == .mp3 ? 320 : nil)
+    }
+}
