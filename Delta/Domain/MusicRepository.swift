@@ -15,6 +15,8 @@ protocol MusicRepository: Sendable {
     func playlist(id: String) async throws -> PlaylistDetail
     func createPlaylist(name: String, songIDs: [String]) async throws -> Playlist
     func addToPlaylist(id: String, songIDs: [String]) async throws
+    func editPlaylist(id: String, _ edit: PlaylistEdit) async throws
+    func deletePlaylist(id: String) async throws
     func favorites() async throws -> Catalog
     func stations() async throws -> [Station]
     /// What a station says it is playing; nil when it says nothing.

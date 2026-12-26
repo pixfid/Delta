@@ -46,6 +46,21 @@ private let environment = ProcessInfo.processInfo.environment
         #expect(queue.position == 12.5)
     }
 
+    @Test func playlistsAreEditedAndDeleted() async throws {
+        let repository = try await repository()
+        let songs = try await repository.randomSongs(count: 4)
+        try #require(songs.count == 4)
+        let store = PlaylistsStore(repository: repository)
+        let playlist = try #require(await store.create("Delta test", with: songs))
+        let detail = try await repository.playlist(id: playlist.id)
+        #expect(await store.save(detail, name: "Delta test 2", order: [3, 0, 2]))
+        let edited = try await repository.playlist(id: playlist.id)
+        #expect(edited.playlist.name == "Delta test 2")
+        #expect(edited.songs.map(\.id) == [3, 0, 2].map { songs[$0].id })
+        #expect(await store.delete(playlist))
+        await #expect(throws: APIError.notFound) { try await repository.playlist(id: playlist.id) }
+    }
+
     /// The real engine: starts, seeks, and passes to the next song by itself.
     @Test(arguments: AudioQuality.allCases)
     func playsSeeksAndAdvances(quality: AudioQuality) async throws {

@@ -67,6 +67,10 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     private var _albums: [Album] = []
     private var _onAirTitle: String?
     var onAirTitle: String? { get { lock.withLock { _onAirTitle } } set { lock.withLock { _onAirTitle = newValue } } }
+    private var _playlistSongs: [Song]?
+    private var _edits: [PlaylistEdit] = []
+    var playlistSongs: [Song]? { get { lock.withLock { _playlistSongs } } set { lock.withLock { _playlistSongs = newValue } } }
+    var edits: [PlaylistEdit] { get { lock.withLock { _edits } } set { lock.withLock { _edits = newValue } } }
     var played: [String] { lock.withLock { _played } }
     var online: Bool { get { lock.withLock { _online } } set { lock.withLock { _online = newValue } } }
     var saved: SavedQueue? { get { lock.withLock { _saved } } set { lock.withLock { _saved = newValue } } }
@@ -90,7 +94,12 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     func randomSongs(count: Int) async throws -> [Song] { [] }
     func genres() async throws -> [String] { [] }
     func playlists() async throws -> [Playlist] { [] }
-    func playlist(id: String) async throws -> PlaylistDetail { throw APIError.notFound }
+    func playlist(id: String) async throws -> PlaylistDetail {
+        guard let playlistSongs else { throw APIError.notFound }
+        return PlaylistDetail(playlist: Playlist(id: id, name: "List", owner: "u", songCount: 0, duration: 0, artworkID: nil), songs: playlistSongs)
+    }
+    func editPlaylist(id: String, _ edit: PlaylistEdit) async throws { edits.append(edit) }
+    func deletePlaylist(id: String) async throws { if !online { throw APIError.offline } }
     func createPlaylist(name: String, songIDs: [String]) async throws -> Playlist {
         if !online { throw APIError.offline }
         return Playlist(id: "new", name: name, owner: "u", songCount: songIDs.count, duration: 0, artworkID: nil)

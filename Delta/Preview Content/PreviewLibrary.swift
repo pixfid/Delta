@@ -98,6 +98,8 @@ struct PreviewRepository: MusicRepository {
     func playlist(id: String) async throws -> PlaylistDetail { try answer(PlaylistDetail(playlist: Self.playlist, songs: Self.songs)) }
     func createPlaylist(name: String, songIDs: [String]) async throws -> Playlist { try answer(Self.playlist) }
     func addToPlaylist(id: String, songIDs: [String]) async throws { try answer(()) }
+    func editPlaylist(id: String, _ edit: PlaylistEdit) async throws { try answer(()) }
+    func deletePlaylist(id: String) async throws { try answer(()) }
     func favorites() async throws -> Catalog { try answer(catalog) }
     func stations() async throws -> [Station] {
         try answer(["Harbour FM", "Ночная волна"].enumerated().map { Station(id: "\($0)", name: $1, genre: "Ambient", bitRate: 128, artworkID: "cover\($0)") })

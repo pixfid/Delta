@@ -93,6 +93,27 @@ struct Playlist: Identifiable, Hashable, Codable, Sendable {
     var artworkID: String?
 }
 
+/// Changes to a playlist, in the server's terms: places to remove, songs to add at the end.
+struct PlaylistEdit: Hashable, Sendable {
+    var name: String?
+    var removed: [Int] = []
+    var added: [String] = []
+    var isEmpty: Bool { name == nil && removed.isEmpty && added.isEmpty }
+}
+
+extension PlaylistEdit {
+    /// - Parameter order: old places of the songs that stay, in their new order.
+    /// The server can't move a song, so from the first one out of order on they are
+    /// removed and added again. Sending the whole list anew would be simpler, but
+    /// would drop songs the playlist keeps for files now missing from the library.
+    init(name: String?, songs: [String], order: [Int]) {
+        self.name = name
+        let kept = Set(zip(order, [-1] + order).prefix { $0 > $1 }.map(\.0))
+        removed = songs.indices.filter { !kept.contains($0) }
+        added = order.dropFirst(kept.count).map { songs[$0] }
+    }
+}
+
 struct ArtistSection: Identifiable, Hashable, Sendable {
     let letter: String
     let artists: [Artist]

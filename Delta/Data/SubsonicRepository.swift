@@ -71,6 +71,14 @@ struct SubsonicRepository: MusicRepository {
         try await client.perform("updatePlaylist", [.init("playlistId", id)] + songIDs.map { .init("songIdToAdd", $0) }, retries: false)
     }
 
+    /// One request: the server applies all of it or nothing. It removes first and adds at the end.
+    func editPlaylist(id: String, _ edit: PlaylistEdit) async throws {
+        try await client.perform("updatePlaylist", [.init("playlistId", id)] + (edit.name.map { [.init("name", $0)] } ?? [])
+            + edit.removed.map { .init("songIndexToRemove", $0) } + edit.added.map { .init("songIdToAdd", $0) }, retries: false)
+    }
+
+    func deletePlaylist(id: String) async throws { try await client.perform("deletePlaylist", [.init("id", id)], retries: false) }
+
     func favorites() async throws -> Catalog {
         let payload: StarredPayload = try await client.call("getStarred2")
         return payload.starred2?.model ?? Catalog()

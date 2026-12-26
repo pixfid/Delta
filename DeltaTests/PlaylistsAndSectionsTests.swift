@@ -62,6 +62,9 @@ import Testing
                 (200, Data(#"{"subsonic-response":{"status":"ok","playlist":{"id":"7","name":"А&B","owner":"u","songCount":2}}}"#.utf8))
             case "updatePlaylist" where body.hasPrefix("playlistId=7&songIdToAdd=3&"):
                 (200, Data(#"{"subsonic-response":{"status":"ok"}}"#.utf8))
+            case "updatePlaylist" where body.hasPrefix("playlistId=7&name=New&songIndexToRemove=0&songIndexToRemove=2&songIdToAdd=1&"),
+                 "deletePlaylist" where body.hasPrefix("id=7&"):
+                (200, Data(#"{"subsonic-response":{"status":"ok"}}"#.utf8))
             default: (500, Data())
             }
         }
@@ -69,6 +72,31 @@ import Testing
         let repository = SubsonicRepository(client: APIClient(session: session, urlSession: stub))
         #expect(try await repository.createPlaylist(name: "А&B", songIDs: ["1", "2"]).id == "7")
         try await repository.addToPlaylist(id: "7", songIDs: ["3"])
+        try await repository.editPlaylist(id: "7", PlaylistEdit(name: "New", removed: [0, 2], added: ["1"]))
+        try await repository.deletePlaylist(id: "7")
+    }
+
+    /// Plays the server's part: remove by place, then add at the end.
+    @Test(arguments: [[0, 1, 2, 3, 4], [4, 0, 1, 2, 3], [1, 2, 3, 4, 0], [0, 3, 1], [], [2], [0, 1, 4], [3, 2, 1, 0]])
+    func anEditGivesTheOrderChosen(order: [Int]) {
+        let songs = ["a", "b", "a", "c", "d"] // a song may stand twice
+        let edit = PlaylistEdit(name: nil, songs: songs, order: order)
+        let left = songs.enumerated().filter { !edit.removed.contains($0.offset) }.map(\.element)
+        #expect(left + edit.added == order.map { songs[$0] })
+        if order == order.sorted() { #expect(edit.added.isEmpty, "removing alone moves nothing") }
+    }
+
+    @Test func aListChangedElsewhereIsLeftAlone() async throws {
+        repository.playlistSongs = songs(3)
+        let store = PlaylistsStore(repository: repository), detail = try await repository.playlist(id: "7")
+        #expect(await store.save(detail, name: "List", order: [0, 1, 2]))
+        #expect(repository.edits.isEmpty, "nothing changed, nothing is sent")
+        #expect(await store.save(detail, name: " New ", order: [0, 2]))
+        #expect(repository.edits == [PlaylistEdit(name: "New", removed: [1])])
+        repository.playlistSongs = songs(4)
+        #expect(await !store.save(detail, name: "List", order: [0, 2]))
+        #expect(repository.edits.count == 1)
+        #expect(store.hasFailed)
     }
 }
 
