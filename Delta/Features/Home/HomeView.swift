@@ -13,25 +13,32 @@ struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(SettingsStore.self) private var settings
     @State private var showsSettings = false
+    /// Until then the header stands above the wait or the failure: settings are needed without the server too.
+    @State private var isLoaded = false
 
     var body: some View {
-        Loadable(id: library.favorites.revision, load: load) { content in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    if content.newest.isEmpty {
-                        EmptyState(title: "The library is empty", message: "Add music to the server’s folders and scan them. Pull down to check again.")
-                    } else {
-                        if let song = library.playback.current?.song { ResumeBlock(song: song) } else { shuffleKey }
-                        recent(content)
-                        SectionTitle("New in the library")
-                        NewestAlbums(albums: content.newest)
-                        favorites(content.favorites)
+        VStack(spacing: 0) {
+            if !isLoaded { header }
+            Loadable(id: library.favorites.revision, load: load) { content in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        if content.newest.isEmpty {
+                            EmptyState(title: "The library is empty", message: "Add music to the server’s folders and scan them. Pull down to check again.")
+                        } else {
+                            if let song = library.playback.current?.song { ResumeBlock(song: song) } else { shuffleKey }
+                            recent(content)
+                            SectionTitle("New in the library")
+                            NewestAlbums(albums: content.newest)
+                            favorites(content.favorites)
+                        }
                     }
+                    .padding(.bottom, Space.xl)
                 }
-                .padding(.bottom, Space.xl)
+                .onAppear { isLoaded = true }
             }
         }
+        .background(.ground)
         .sheet(isPresented: $showsSettings) { SettingsView() }
     }
 

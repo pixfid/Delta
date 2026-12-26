@@ -76,7 +76,7 @@ extension DownloadTransport: URLSessionDownloadDelegate {
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: location, to: target)
             // Songs play on behind a locked screen.
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: target.path())
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: target.path(percentEncoded: false))
             tell(.finished(id: id, file: file, size: try target.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0))
         } catch {
             Logger.storage.error("download not kept: \(error.localizedDescription)")

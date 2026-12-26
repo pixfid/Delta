@@ -16,7 +16,8 @@ func song(_ id: String, title: String? = nil, artist: String = "Artist", duratio
 
 func songs(_ count: Int) -> [Song] { (0..<count).map { song(String($0)) } }
 
-func temporaryDirectory() -> URL { .temporaryDirectory.appending(path: UUID().uuidString) }
+/// With a space, as in "Application Support".
+func temporaryDirectory() -> URL { .temporaryDirectory.appending(path: "Test " + UUID().uuidString) }
 
 /// Waits for asynchronous work the code under test started by itself.
 @MainActor func eventually(_ condition: () async -> Bool) async -> Bool {

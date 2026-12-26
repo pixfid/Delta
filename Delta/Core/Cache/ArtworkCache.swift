@@ -86,7 +86,7 @@ actor ArtworkCache {
     private static func load(id: String, size: Int, file: URL, fetch: Fetch) async throws -> UIImage {
         if let data = try? Data(contentsOf: file), let image = decode(data, size: size) {
             // The modification date is the last use, for trimming.
-            try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: file.path())
+            try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: file.path(percentEncoded: false))
             return image
         }
         let data = try await fetch(id, size)

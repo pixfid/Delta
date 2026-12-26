@@ -41,7 +41,7 @@ final class LibrarySession {
     }
 
     func restore() async {
-        await downloads.restore() // the queue is to find its files
+        await downloads.read() // the queue is to find its files
         async let history: Void = history.restore()
         async let playback: Void = playback.restore()
         _ = await (history, playback)

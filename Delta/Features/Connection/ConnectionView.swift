@@ -24,7 +24,7 @@ struct ConnectionView: View {
                         TextField("", text: $address, prompt: prompt("192.168.1.10:4533")).keyboardType(.asciiCapable).textContentType(.URL).submitLabel(.next)
                     }
                     if usesKey {
-                        field("API key", prompt: "", .key) { SecureField("", text: $key).submitLabel(.go) }
+                        field("API key", prompt: "", .key) { SecureField("", text: $key).keyboardType(.asciiCapable).submitLabel(.go) }
                     } else {
                         field("User", prompt: "", .username) {
                             TextField("", text: $username).textContentType(.username).submitLabel(.next)

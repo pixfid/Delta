@@ -35,7 +35,7 @@ struct SettingsView: View {
                     }
                     SwiftUI.Section {
                         Picker("Volume leveling", selection: $settings.leveling) {
-                            Text("Off").tag(Leveling.off)
+                            Text("Leveling off").tag(Leveling.off)
                             Text("By song").tag(Leveling.track)
                             Text("By album").tag(Leveling.album)
                         }

@@ -55,13 +55,13 @@ struct ArtworkCacheTests {
         for i in 0..<10 {
             _ = try await cache.image("\(i)", size: 128)
             try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: Double(i))],
-                                                  ofItemAtPath: folder.appending(path: ArtworkCache.key("\(i)", 128)).path())
+                                                  ofItemAtPath: folder.appending(path: ArtworkCache.key("\(i)", 128)).path(percentEncoded: false))
         }
         let limit = data.count * 5
         await cache.setDiskLimit(limit)
         #expect(await cache.diskUsage() <= limit)
-        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: ArtworkCache.key("0", 128)).path()))
-        #expect(FileManager.default.fileExists(atPath: folder.appending(path: ArtworkCache.key("9", 128)).path()))
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: ArtworkCache.key("0", 128)).path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: ArtworkCache.key("9", 128)).path(percentEncoded: false)))
     }
 }
 

@@ -19,7 +19,7 @@ import Testing
         DownloadedCollection(AlbumDetail(album: repository.album(id), songs: songs))
     }
 
-    private var audioFiles: Int { ((try? FileManager.default.contentsOfDirectory(atPath: directory.path())) ?? []).count { $0.hasSuffix(".flac") || $0.hasSuffix(".mp3") } }
+    private var audioFiles: Int { ((try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? []).count { $0.hasSuffix(".flac") || $0.hasSuffix(".mp3") } }
 
     @Test func anAlbumArrivesAndSurvivesARestart() async throws {
         let first = store()
@@ -93,7 +93,7 @@ import Testing
         store.add(song("1"))
         #expect(await eventually { store.files.count == 1 })
         await store.close(keepingFiles: false)
-        #expect(!FileManager.default.fileExists(atPath: directory.path()))
+        #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     }
 
     @Test func theFileIsNamedAfterWhatTheServerSends() {

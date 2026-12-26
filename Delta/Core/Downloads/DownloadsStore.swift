@@ -54,7 +54,9 @@ final class DownloadsStore {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let transport: DownloadTransport
     @ObservationIgnored private var active: Set<String> = []
+    @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var restoring: Task<Void, Never>?
+    @ObservationIgnored private var isAttached = false
     @ObservationIgnored private var covering: Task<Void, Never>?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var isClosed = false
@@ -144,14 +146,24 @@ final class DownloadsStore {
 
     // MARK: Files
 
-    func restore() async {
-        let task = restoring ?? Task {
+    /// Learns which files there are. Quick, unlike `restore()`, which also waits for the system's download service.
+    func read() async {
+        let task = reading ?? Task {
             let directory = directory, account = account
             let manifest = await Task.detached { Self.load(directory, account) }.value
             collections = manifest.collections
             singles = manifest.singles
             files = manifest.files
+        }
+        reading = task
+        await task.value
+    }
+
+    func restore() async {
+        let task = restoring ?? Task {
+            await read()
             active = await transport.attach { [weak self] in self?.handle($0) }
+            isAttached = true
             sync()
         }
         restoring = task
@@ -167,14 +179,14 @@ final class DownloadsStore {
             try? FileManager.default.removeItem(at: directory)
             return Manifest(account: account)
         }
-        let present = Set((try? FileManager.default.contentsOfDirectory(atPath: directory.path())) ?? [])
+        let present = Set((try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? [])
         manifest.files = manifest.files.filter { present.contains($0.value.name) }
         return manifest
     }
 
     /// Makes the files match what is chosen.
     private func sync() {
-        guard restoring != nil, !isClosed else { return }
+        guard isAttached, !isClosed else { return }
         let songs = songs, wanted = Set(songs.map(\.id))
         for (id, file) in files where !wanted.contains(id) {
             files[id] = nil
@@ -241,7 +253,7 @@ final class DownloadsStore {
         let folder = Self.covers(directory), repository = repository
         covering = Task.detached(priority: .utility) {
             let wanted = Dictionary(ids.map { (Self.hash($0), $0) }) { first, _ in first }
-            let present = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path())) ?? [])
+            let present = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? [])
             for name in present.subtracting(wanted.keys) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
             for (name, id) in wanted where !present.contains(name) {
                 guard !Task.isCancelled else { return }
@@ -267,7 +279,7 @@ final class DownloadsStore {
     func saveNow() async {
         saving?.cancel()
         saving = nil
-        guard !isClosed, restoring != nil else { return }
+        guard !isClosed, isAttached else { return }
         let manifest = Manifest(account: account, collections: collections, singles: singles, files: files)
         var directory = directory
         await Task.detached {
