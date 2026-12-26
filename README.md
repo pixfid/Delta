@@ -51,7 +51,9 @@
 
 <div align="center">
 
-<img src="docs/images/albums.jpg" width="24%" alt="Список альбомов"> <img src="docs/images/album.jpg" width="24%" alt="Страница альбома"> <img src="docs/images/search.jpg" width="24%" alt="Поиск"> <img src="docs/images/player-dark.jpg" width="24%" alt="Плеер в тёмной теме">
+<img src="docs/images/albums.jpg" width="24%" alt="Список альбомов"> <img src="docs/images/album.jpg" width="24%" alt="Страница альбома"> <img src="docs/images/artist.jpg" width="24%" alt="Страница исполнителя с фотографией и альбомами"> <img src="docs/images/search.jpg" width="24%" alt="Поиск по исполнителям, альбомам и трекам">
+
+<img src="docs/images/stations.jpg" width="24%" alt="Список радиостанций"> <img src="docs/images/podcast.jpg" width="24%" alt="Страница подкаста: загрузить все выпуски или только новые"> <img src="docs/images/player-dark.jpg" width="24%" alt="Плеер в тёмной теме"> <img src="docs/images/icons.jpg" width="24%" alt="Восемь иконок приложения на выбор">
 
 </div>
 
