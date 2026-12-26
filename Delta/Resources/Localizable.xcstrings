@@ -336,6 +336,16 @@
         }
       }
     },
+    "App icon" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Иконка приложения"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "ru" : {
@@ -472,6 +482,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверить соединение"
+          }
+        }
+      }
+    },
+    "City" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Город"
           }
         }
       }
@@ -622,6 +642,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить «%@» у всех"
+          }
+        }
+      }
+    },
+    "Disc" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диск"
           }
         }
       }
@@ -782,6 +812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Жанр"
+          }
+        }
+      }
+    },
+    "Glint" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отблеск"
           }
         }
       }
@@ -948,6 +988,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Название (если пусто, возьмём у станции)"
+          }
+        }
+      }
+    },
+    "Neon" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неон"
           }
         }
       }
@@ -1642,6 +1692,16 @@
         }
       }
     },
+    "Signal" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сигнал"
+          }
+        }
+      }
+    },
     "Something answers at this address, but it isn’t a CueSonic server." : {
       "localizations" : {
         "ru" : {
@@ -1932,6 +1992,16 @@
         }
       }
     },
+    "Triangle" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Треугольник"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "ru" : {
@@ -1992,12 +2062,32 @@
         }
       }
     },
+    "Vinyl" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пластинка"
+          }
+        }
+      }
+    },
     "Volume leveling" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выравнивание громкости"
+          }
+        }
+      }
+    },
+    "Wave" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Волна"
           }
         }
       }
