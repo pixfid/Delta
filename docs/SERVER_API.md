@@ -27,7 +27,7 @@
 
 1. `u` + `t` + `s`, где `t = md5(пароль + соль)`. Соль выбирает клиент, повторное использование разрешено.
 2. `u` + `p` (открыто или `enc:<hex>`).
-3. `apiKey` (создаёт администратор), вместе с остальными → 43.
+3. `apiKey` (создаёт администратор), вместе с остальными → 43. Чей ключ, отвечает `tokenInfo` → `{"tokenInfo": {"username"}}`.
 
 Сессий и срока действия нет: токен верен, пока не сменили пароль. Регистрации нет.
 `getOpenSubsonicExtensions` отвечает **без входа** — это проверка доступности сервера.
@@ -38,7 +38,7 @@
 |---|---|
 | Artist | `id`, `name`, `albumCount`, `coverArt?`, `starred?` |
 | Album | `id`, `name`, `artist?`, `artistId?`, `coverArt?`, `songCount`, `duration` (с), `created`, `year?`, `genre?`, `starred?` |
-| Song | `id`, `title`, `album?`, `albumId?`, `artist?`, `artistId?`, `track?`, `discNumber?`, `duration?`, `coverArt?`, `suffix?`, `starred?` |
+| Song | `id`, `title`, `album?`, `albumId?`, `artist?`, `artistId?`, `track?`, `discNumber?`, `duration?`, `coverArt?`, `suffix?`, `starred?`, `replayGain?` (`trackGain`, `albumGain` в дБ, `trackPeak`, `albumPeak`) |
 | Playlist | `id`, `name`, `owner`, `public`, `songCount`, `duration`, `coverArt?` |
 | PlayQueue | `current?`, `position` (мс), `changed`, `changedBy`, `entry[]` |
 
@@ -66,7 +66,11 @@
 |---|---|
 | `star` / `unstar` | `id`, `albumId`, `artistId` |
 | `createPlaylist` | `name`, `songId` × N; возвращает плейлист |
-| `updatePlaylist` | `playlistId`, `songIdToAdd` × N. Только владелец, иначе ошибка 50 |
+| `updatePlaylist` | `playlistId`, `name`, `songIdToAdd` × N, `songIndexToRemove` × N (номера в видимом списке). Только владелец, иначе ошибка 50 |
+| `deletePlaylist` | `id`. Только владелец |
+| `getUser` | `username`; `adminRole` решает, показывать ли добавление станций и подкастов |
+| `createInternetRadioStation` / `deleteInternetRadioStation` | `streamUrl`, `name` (в CueSonic можно не указывать: сервер возьмёт у станции) / `id`. Только администратор |
+| `createPodcastChannel` / `deletePodcastChannel` | `url` / `id`. Только администратор; сервер сразу читает ленту и нечитаемую не добавляет |
 | `scrobble` | `submission=false` — «сейчас играет»; `true` — засчитать. Без него `recent` и `frequent` пусты |
 | `savePlayQueue` / `getPlayQueue` | Одна очередь на пользователя, позиция в мс. Пустой список очищает |
 
@@ -102,8 +106,8 @@ AVPlayer начинает с `Range: bytes=0-1`, то есть попадает 
 ## Что использует Delta
 
 `getOpenSubsonicExtensions`, `ping`, `getArtists`, `getArtist`, `getAlbum`, `getAlbumList2`, `search3`, `getTopSongs`, `getRandomSongs`,
-`getGenres`, `getPlaylists`, `getPlaylist`, `createPlaylist`, `updatePlaylist`, `getStarred2`, `star`, `unstar`, `scrobble`, `savePlayQueue`,
-`getPlayQueue`, `getCoverArt`, `stream`, `getInternetRadioStations`, `getPodcasts`.
+`getGenres`, `getPlaylists`, `getPlaylist`, `createPlaylist`, `updatePlaylist`, `deletePlaylist`, `getUser`, `tokenInfo`, `getStarred2`, `star`, `unstar`, `scrobble`, `savePlayQueue`,
+`getPlayQueue`, `getCoverArt`, `stream`, `getInternetRadioStations`, `createInternetRadioStation`, `deleteInternetRadioStation`, `getPodcasts`, `createPodcastChannel`, `deletePodcastChannel`.
 
 Сознательно не используются: оценки, закладки, тексты, `/api/*`, кроме `radio/<id>/now` (вне задания).
 
