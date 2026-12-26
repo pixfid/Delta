@@ -40,6 +40,24 @@ extension Font {
     static let digits = Font.system(.subheadline).monospacedDigit()
 }
 
+/// San Francisco has no Korean, Chinese or Japanese. iOS opens the fonts that do at the first such title,
+/// reading them from storage on the main thread: 0.3 s of a stopped list on an iPhone 13 Pro.
+/// Laying out one glyph of each in every face used for names opens them beforehand.
+enum FallbackFonts {
+    static func warm() async {
+        await Task.detached(priority: .utility) {
+            let body = UIFont.preferredFont(forTextStyle: .body).pointSize
+            let faces: [UIFont] = [
+                .systemFont(ofSize: body),
+                .systemFont(ofSize: body, weight: .medium),
+                .systemFont(ofSize: body, weight: .medium, width: .expanded),
+                .systemFont(ofSize: body, weight: .semibold, width: .expanded),
+            ]
+            for face in faces { _ = NSAttributedString(string: "가漢あ", attributes: [.font: face]).size() }
+        }.value
+    }
+}
+
 enum Space {
     static let xs: CGFloat = 4
     static let s: CGFloat = 8

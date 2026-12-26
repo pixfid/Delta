@@ -15,6 +15,7 @@ struct DeltaApp: App {
                         .environment(library)
                         .id(ObjectIdentifier(library))
                         .task { await library.restore() }
+                        .task { await FallbackFonts.warm() }
                 } else {
                     ConnectionView()
                 }
