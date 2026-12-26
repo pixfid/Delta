@@ -8,6 +8,8 @@ enum APIError: Error, Equatable, Sendable {
     case insecureConnection
     case notAServer
     case unauthorized
+    case keyRefused
+    case keysUnsupported
     case notFound
     case http(Int)
     case server(code: Int, message: String)
@@ -51,6 +53,8 @@ extension APIError: LocalizedError {
         case .insecureConnection: String(localized: "A secure connection couldn’t be made. Check the server’s certificate, or type http:// for a server without one.")
         case .notAServer: String(localized: "Something answers at this address, but it isn’t a CueSonic server.")
         case .unauthorized: String(localized: "Wrong user name or password.")
+        case .keyRefused: String(localized: "The server doesn’t accept this key.")
+        case .keysUnsupported: String(localized: "This server doesn’t accept API keys. Sign in with a password.")
         case .notFound: String(localized: "This is no longer in the library.")
         case .http(let status): String(localized: "The server answered with error \(status).")
         case .server(_, let message): message

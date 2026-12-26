@@ -9,6 +9,7 @@ final class SessionStore {
     private(set) var notice: APIError?
     private(set) var lastAddress: String
     private(set) var lastUsername: String
+    private(set) var lastUsedKey: Bool
 
     @ObservationIgnored private let credentials: any CredentialStore
     @ObservationIgnored private let defaults: UserDefaults
@@ -22,15 +23,18 @@ final class SessionStore {
         session = credentials.load()
         lastAddress = defaults.string(forKey: "lastAddress") ?? ""
         lastUsername = defaults.string(forKey: "lastUsername") ?? ""
+        lastUsedKey = defaults.bool(forKey: "lastUsedKey")
     }
 
-    func connect(address: String, username: String, password: String) async throws {
-        let session = try await service.connect(address: address, username: username, password: password)
+    func connect(address: String, with signIn: SignIn) async throws {
+        let session = try await service.connect(address: address, with: signIn)
         try Task.checkCancellation()
         // Without the keychain the session still works until the app quits.
         try? credentials.save(session)
         lastAddress = session.baseURL.absoluteString
-        lastUsername = username
+        lastUsername = session.username
+        lastUsedKey = session.apiKey != nil
+        defaults.set(lastUsedKey, forKey: "lastUsedKey")
         defaults.set(lastAddress, forKey: "lastAddress")
         defaults.set(lastUsername, forKey: "lastUsername")
         notice = nil
@@ -39,7 +43,7 @@ final class SessionStore {
 
     func signOut() { end(notice: nil) }
 
-    /// The server stopped accepting the token: the password was changed.
+    /// The server stopped accepting the token: the password was changed, or the key revoked.
     func expire(_ expired: Session) {
         guard session == expired else { return }
         end(notice: .unauthorized)

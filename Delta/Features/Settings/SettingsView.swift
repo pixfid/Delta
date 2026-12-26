@@ -81,6 +81,7 @@ struct SettingsView: View {
             if let session = app.sessions.session {
                 LabeledContent("Address", value: session.baseURL.absoluteString)
                 LabeledContent("User", value: session.username)
+                if session.apiKey != nil { LabeledContent("Sign-in") { Text("API key") } }
                 if ServerAddress.isExposed(session.baseURL) { ExposedWarning() }
             }
             Button { Task { await checkConnection() } } label: {

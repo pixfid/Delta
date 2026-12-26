@@ -10,13 +10,25 @@ private let environment = ProcessInfo.processInfo.environment
 @MainActor struct LiveServerTests {
     private func repository() async throws -> SubsonicRepository {
         let session = try await AuthenticationService().connect(
-            address: environment["DELTA_SERVER"]!, username: environment["DELTA_USER"] ?? "", password: environment["DELTA_PASSWORD"] ?? "")
+            address: environment["DELTA_SERVER"]!, with: .password(username: environment["DELTA_USER"] ?? "", password: environment["DELTA_PASSWORD"] ?? ""))
         return SubsonicRepository(client: APIClient(session: session))
     }
 
     @Test func wrongPasswordIsRefused() async {
         await #expect(throws: APIError.unauthorized) {
-            try await AuthenticationService().connect(address: environment["DELTA_SERVER"]!, username: environment["DELTA_USER"] ?? "", password: "wrong")
+            try await AuthenticationService().connect(address: environment["DELTA_SERVER"]!, with: .password(username: environment["DELTA_USER"] ?? "", password: "wrong"))
+        }
+    }
+
+    @Test(.enabled(if: environment["DELTA_KEY"] != nil)) func aKeySignsIn() async throws {
+        let session = try await AuthenticationService().connect(address: environment["DELTA_SERVER"]!, with: .apiKey(environment["DELTA_KEY"]!))
+        #expect(session.username == environment["DELTA_USER"])
+        let repository = SubsonicRepository(client: APIClient(session: session))
+        let song = try #require(try await repository.randomSongs(count: 1).first)
+        let (data, _) = try await URLSession.shared.data(from: repository.streamURL(for: song, quality: .original, fallback: nil))
+        #expect(data.first != UInt8(ascii: "{"), "streams accept the key as well")
+        await #expect(throws: APIError.keyRefused) {
+            try await AuthenticationService().connect(address: environment["DELTA_SERVER"]!, with: .apiKey("wrong"))
         }
     }
 

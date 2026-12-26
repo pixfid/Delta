@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct ConnectionView: View {
-    private enum Field { case address, username, password }
+    private enum Field { case address, username, password, key }
 
     @Environment(AppModel.self) private var app
     @State private var address = ""
     @State private var username = ""
     @State private var password = ""
+    @State private var key = ""
+    @State private var usesKey = false
     @State private var failure: String?
     @State private var connecting: Task<Void, Never>?
     @FocusState private var focus: Field?
@@ -21,11 +23,15 @@ struct ConnectionView: View {
                     field("Server address", prompt: "192.168.1.10:4533", .address) {
                         TextField("", text: $address, prompt: prompt("192.168.1.10:4533")).keyboardType(.asciiCapable).textContentType(.URL).submitLabel(.next)
                     }
-                    field("User", prompt: "", .username) {
-                        TextField("", text: $username).textContentType(.username).submitLabel(.next)
-                    }
-                    field("Password", prompt: "", .password) {
-                        SecureField("", text: $password).textContentType(.password).submitLabel(.go)
+                    if usesKey {
+                        field("API key", prompt: "", .key) { SecureField("", text: $key).submitLabel(.go) }
+                    } else {
+                        field("User", prompt: "", .username) {
+                            TextField("", text: $username).textContentType(.username).submitLabel(.next)
+                        }
+                        field("Password", prompt: "", .password) {
+                            SecureField("", text: $password).textContentType(.password).submitLabel(.go)
+                        }
                     }
                 }
                 .textInputAutocapitalization(.never)
@@ -34,6 +40,11 @@ struct ConnectionView: View {
                 .disabled(connecting != nil)
                 messages
                 button
+                Button(usesKey ? "Sign in with a password" : "Sign in with an API key") { usesKey.toggle(); failure = nil }
+                    .font(.label).foregroundStyle(.lamp).buttonStyle(.plain)
+                    .frame(minHeight: 52)
+                    .padding(.horizontal, Space.l)
+                    .disabled(connecting != nil)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -42,8 +53,10 @@ struct ConnectionView: View {
         .onAppear {
             address = app.sessions.lastAddress
             username = app.sessions.lastUsername
+            usesKey = app.sessions.lastUsedKey
             if app.sessions.notice != nil {
-                failure = String(localized: "The server no longer accepts the saved sign-in. Enter the password again.")
+                failure = usesKey ? String(localized: "The server no longer accepts the saved key. Enter another one.")
+                    : String(localized: "The server no longer accepts the saved sign-in. Enter the password again.")
             }
         }
     }
@@ -81,15 +94,17 @@ struct ConnectionView: View {
             .frame(maxWidth: .infinity, minHeight: 60)
         }
         .buttonStyle(KeyStyle(kind: .solid))
-        .disabled(address.isEmpty || username.isEmpty || password.isEmpty)
+        .disabled(!isReady)
         .padding(.top, Space.l)
     }
 
+    private var isReady: Bool { !address.isEmpty && (usesKey ? !key.isEmpty : !username.isEmpty && !password.isEmpty) }
+
     private func advance() {
         switch focus {
-        case .address: focus = .username
+        case .address: focus = usesKey ? .key : .username
         case .username: focus = .password
-        default: if !address.isEmpty, !username.isEmpty, !password.isEmpty { connect() }
+        default: if isReady { connect() }
         }
     }
 
@@ -97,9 +112,11 @@ struct ConnectionView: View {
         guard connecting == nil else { return }
         focus = nil
         failure = nil
+        let signIn: SignIn = usesKey ? .apiKey(key.trimmingCharacters(in: .whitespacesAndNewlines))
+            : .password(username: username.trimmingCharacters(in: .whitespaces), password: password)
         connecting = Task {
             do {
-                try await app.sessions.connect(address: address, username: username.trimmingCharacters(in: .whitespaces), password: password)
+                try await app.sessions.connect(address: address, with: signIn)
             } catch is CancellationError {
             } catch {
                 failure = error.localizedDescription

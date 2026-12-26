@@ -61,9 +61,10 @@ final class APIClient: Sendable {
     }
 
     private var authentication: [URLQueryItem] {
-        [.init(name: "u", value: session.username), .init(name: "t", value: session.token),
-         .init(name: "s", value: session.salt), .init(name: "v", value: "1.16.1"),
-         .init(name: "c", value: "Delta"), .init(name: "f", value: "json")]
+        let credentials: [URLQueryItem] = if let key = session.apiKey { [.init(name: "apiKey", value: key)] } else {
+            [.init(name: "u", value: session.username), .init(name: "t", value: session.token), .init(name: "s", value: session.salt)]
+        }
+        return credentials + [.init(name: "v", value: "1.16.1"), .init(name: "c", value: "Delta"), .init(name: "f", value: "json")]
     }
 
     private func body(_ method: String, _ parameters: [URLQueryItem], retries: Bool) async throws -> Data {

@@ -125,15 +125,42 @@ struct AuthenticationTests {
     @Test func connects() async throws {
         let ok = ok
         let stub = StubProtocol.session(host: "good.test") { _, _ in (200, ok) }
-        let session = try await AuthenticationService(probeSession: stub, apiSession: stub).connect(address: "https://good.test/music/", username: "u", password: "p")
+        let session = try await AuthenticationService(probeSession: stub, apiSession: stub).connect(address: "https://good.test/music/", with: .password(username: "u", password: "p"))
         #expect(session.baseURL.absoluteString == "https://good.test/music")
+    }
+
+    @Test func aKeyTravelsAloneAndNamesItsOwner() async throws {
+        let ok = ok
+        let stub = StubProtocol.session(host: "key.test") { request, body in
+            switch request.url!.lastPathComponent {
+            case "getOpenSubsonicExtensions": return (200, ok)
+            // The server refuses a key that comes with a name or a token.
+            case _ where body.contains("u=") || body.contains("t=") || body.contains("s="): return (500, Data())
+            case "tokenInfo" where body.contains("apiKey=good"):
+                return (200, Data(#"{"subsonic-response":{"status":"ok","tokenInfo":{"username":"anna"}}}"#.utf8))
+            case "tokenInfo": return (200, Data(#"{"subsonic-response":{"status":"failed","error":{"code":44,"message":"Invalid API key"}}}"#.utf8))
+            default: return (500, Data())
+            }
+        }
+        let service = AuthenticationService(probeSession: stub, apiSession: stub)
+        let session = try await service.connect(address: "https://key.test", with: .apiKey("good"))
+        #expect(session.username == "anna")
+        #expect(try JSONDecoder().decode(Session.self, from: JSONEncoder().encode(session)) == session)
+        let query = APIClient(session: session).url("stream", []).query()!
+        #expect(query.hasPrefix("apiKey=good&") && !query.contains("u=anna"))
+        await #expect(throws: APIError.keyRefused) { try await service.connect(address: "https://key.test", with: .apiKey("bad")) }
+    }
+
+    @Test func aSessionSavedByAnEarlierVersionStillOpens() throws {
+        let saved = Data(#"{"baseURL":"http://a","username":"u","token":"t","salt":"s"}"#.utf8)
+        #expect(try JSONDecoder().decode(Session.self, from: saved) == Session(baseURL: URL(string: "http://a")!, username: "u", token: "t", salt: "s"))
     }
 
     @Test func sendsNoCredentialsToSomethingElse() async {
         let requests = Counter()
         let stub = StubProtocol.session(host: "other.test") { _, _ in requests.increment(); return (200, Data("<html></html>".utf8)) }
         await #expect(throws: APIError.notAServer) {
-            try await AuthenticationService(probeSession: stub, apiSession: stub).connect(address: "https://other.test", username: "u", password: "p")
+            try await AuthenticationService(probeSession: stub, apiSession: stub).connect(address: "https://other.test", with: .password(username: "u", password: "p"))
         }
         #expect(requests.value == 1)
     }
@@ -143,7 +170,7 @@ struct AuthenticationTests {
         let stub = StubProtocol.session(host: "expire.test") { _, _ in (200, ok) }
         let credentials = MemoryCredentials(), defaults = UserDefaults(suiteName: UUID().uuidString)!
         let store = SessionStore(credentials: credentials, defaults: defaults, service: .init(probeSession: stub, apiSession: stub))
-        try await store.connect(address: "https://expire.test", username: "u", password: "p")
+        try await store.connect(address: "https://expire.test", with: .password(username: "u", password: "p"))
         let session = try #require(store.session)
         #expect(credentials.load() == session)
         store.expire(Session(baseURL: session.baseURL, username: "u", token: "old", salt: "s"))

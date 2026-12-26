@@ -151,6 +151,11 @@ struct ArtistsPayload: Decodable, Sendable {
     let artists: List?
 }
 
+struct TokenInfoPayload: Decodable, Sendable {
+    struct Info: Decodable, Sendable { let username: String }
+    let tokenInfo: Info
+}
+
 struct ArtistPayload: Decodable, Sendable { let artist: ArtistDTO }
 struct AlbumPayload: Decodable, Sendable { let album: AlbumDTO }
 struct AlbumListPayload: Decodable, Sendable { let albumList2: CatalogDTO? }

@@ -5,11 +5,28 @@ struct AuthenticationService: Sendable {
     var probeSession: URLSession = .shared
     var apiSession: URLSession = .api
 
-    func connect(address: String, username: String, password: String) async throws -> Session {
+    func connect(address: String, with signIn: SignIn) async throws -> Session {
         let base = try await reach(ServerAddress.candidates(for: address))
-        let session = Session(baseURL: base, username: username, password: password)
-        try await APIClient(session: session, urlSession: apiSession).perform("ping")
-        return session
+        switch signIn {
+        case .password(let username, let password):
+            let session = Session(baseURL: base, username: username, password: password)
+            try await APIClient(session: session, urlSession: apiSession).perform("ping")
+            return session
+        case .apiKey(let key):
+            return Session(baseURL: base, username: try await owner(of: key, base), apiKey: key)
+        }
+    }
+
+    private func owner(of key: String, _ base: URL) async throws -> String {
+        let client = APIClient(session: Session(baseURL: base, username: "", apiKey: key), urlSession: apiSession)
+        do {
+            let payload: TokenInfoPayload = try await client.call("tokenInfo")
+            return payload.tokenInfo.username
+        } catch APIError.unauthorized {
+            throw APIError.keyRefused
+        } catch APIError.server, APIError.badResponse { // asks for a name, or doesn't know the method
+            throw APIError.keysUnsupported
+        }
     }
 
     /// Finds the first address where a server answers, before any credentials are sent.
