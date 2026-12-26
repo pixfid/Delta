@@ -152,7 +152,7 @@ struct ArtistNames: View {
     }
 }
 
-/// An album, artist, playlist, station or podcast in a dense list.
+/// An album, artist, playlist, station or podcast in a dense list, its cover placed as a song's.
 struct EntryRow: View {
     let artworkID: String?
     let title: String
@@ -163,7 +163,7 @@ struct EntryRow: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: Space.m) {
-                Artwork(id: artworkID, side: 60).frame(width: 60, height: 60)
+                Artwork(id: artworkID, side: 44).frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.row.weight(.medium)).foregroundStyle(isCurrent ? Color.lamp : .ink)
                     if !detail.isEmpty { Text(detail).font(.detail).foregroundStyle(.inkSoft) }
@@ -171,7 +171,7 @@ struct EntryRow: View {
                 .lineLimit(1)
                 Spacer(minLength: Space.s)
             }
-            .padding(.trailing, Space.l)
+            .padding(.horizontal, Space.l)
             .frame(minHeight: 60)
         }
         .buttonStyle(KeyStyle(kind: .bare))
