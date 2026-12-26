@@ -67,7 +67,8 @@ extension DownloadTransport: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let (file, id) = Self.names(downloadTask) else { return }
         // The server's refusals are JSON with status 200.
-        guard let response = downloadTask.response as? HTTPURLResponse, response.statusCode == 200,
+        // 206 comes when the system went on with an interrupted file; it is whole then.
+        guard let response = downloadTask.response as? HTTPURLResponse, [200, 206].contains(response.statusCode),
               !["json", "html", "xml"].contains(where: { response.mimeType?.contains($0) == true }) else { return tell(.failed(id: id)) }
         do {
             // The temporary file is gone as soon as this method returns.

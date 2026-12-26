@@ -45,14 +45,18 @@ struct DownloadsList: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        let downloads = library.downloads, songs = downloads.songs, ready = songs.filter(downloads.contains)
+        let downloads = library.downloads, chosen = downloads.songs, ready = chosen.filter(downloads.contains)
+        let songs = downloads.singles.filter { $0.kind == .music }, episodes = downloads.singles.filter { $0.kind == .episode }
+        let music = ready.filter { $0.kind == .music }
         List {
             if downloads.isEmpty {
-                EmptyState(title: "Nothing downloaded yet", message: "Open an album or a playlist and choose “Download”: it will play without a network.").plainRow()
+                EmptyState(title: "Nothing downloaded yet", message: "Open an album, a playlist or a podcast and choose “Download”: it will play without a network.").plainRow()
             } else {
-                PlayKeys(play: { library.playback.play(ready) }, shuffle: { library.playback.play(ready, shuffled: true) })
-                    .disabled(ready.isEmpty)
-                    .plainRow()
+                if chosen.count > episodes.count {
+                    PlayKeys(play: { library.playback.play(music) }, shuffle: { library.playback.play(music, shuffled: true) })
+                        .disabled(music.isEmpty)
+                        .plainRow()
+                }
                 if !downloads.failed.isEmpty {
                     Button { downloads.retry() } label: {
                         Label("Not everything is downloaded. Try again", systemImage: "arrow.clockwise").font(.label).foregroundStyle(.alarm)
@@ -60,16 +64,22 @@ struct DownloadsList: View {
                     }
                     .buttonStyle(KeyStyle(kind: .bare))
                     .plainRow()
-                } else if ready.count < songs.count {
-                    Text("Downloading: \(ready.count) of \(songs.count)").font(.digits).foregroundStyle(.inkSoft)
+                } else if ready.count < chosen.count {
+                    Text("Downloading: \(ready.count) of \(chosen.count)").font(.digits).foregroundStyle(.inkSoft)
                         .padding(.horizontal, Space.l).frame(minHeight: Space.touch).plainRow()
                 }
             }
             ForEach(downloads.collections) { row($0).plainRow() }
-            if !downloads.singles.isEmpty {
+            if !songs.isEmpty {
                 SectionTitle("Songs").plainRow()
-                ForEach(Array(downloads.singles.enumerated()), id: \.element.id) { index, song in
-                    SongRow(song: song) { library.playback.play(downloads.singles, startAt: index) }.plainRow()
+                ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
+                    SongRow(song: song) { library.playback.play(songs, startAt: index) }.plainRow()
+                }
+            }
+            if !episodes.isEmpty {
+                SectionTitle("Episodes").plainRow()
+                ForEach(Array(episodes.enumerated()), id: \.element.id) { index, episode in
+                    EpisodeRow(episode: Episode(song: episode), showsPodcast: true) { library.playback.playOrToggle(episodes, startAt: index) }.plainRow()
                 }
             }
         }

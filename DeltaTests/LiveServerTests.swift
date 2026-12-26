@@ -87,8 +87,25 @@ private let environment = ProcessInfo.processInfo.environment
         #expect(await !store.subscribe(environment["DELTA_FEED"]!))
         #expect(store.notice == PodcastRefused.known.localizedDescription)
         let podcast = try #require(try await repository.podcasts().first)
-        #expect(try await !repository.podcast(id: podcast.id).episodes.isEmpty)
+        let episode = try #require(try await repository.podcast(id: podcast.id).episodes.first).song
+        try await playsFromItsFile(episode, repository)
         #expect(await store.delete(podcast))
+    }
+
+    private func playsFromItsFile(_ episode: Song, _ repository: SubsonicRepository) async throws {
+        let downloads = DownloadsStore(account: "live", repository: repository, settings: SettingsStore(defaults: UserDefaults(suiteName: UUID().uuidString)!),
+                                       transport: DownloadTransport(directory: temporaryDirectory(), configuration: .ephemeral))
+        await downloads.restore()
+        downloads.add(episode)
+        #expect(await wait { downloads.contains(episode) })
+        let store = LocalStore(directory: temporaryDirectory()), offline = FakeRepository()
+        offline.online = false
+        let playback = PlaybackController(engine: AVPlaybackEngine(), repository: offline, store: store, history: HistoryStore(store: store),
+                                          quality: { .low }, localFile: { downloads.file(for: $0) })
+        playback.play([episode])
+        #expect(await wait { playback.status == .playing && playback.clock.position > 0.5 })
+        playback.reset()
+        await downloads.close(keepingFiles: false)
     }
 
     /// Every format as a file on the device, joined to the next one like a stream.

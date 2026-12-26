@@ -75,6 +75,24 @@ import Testing
         #expect(await eventually { Set(store.files.keys) == ["1", "5"] })
     }
 
+    @Test func anEpisodeIsKeptAndStandsInForItsPodcast() async {
+        let store = store()
+        var episode = song("pe-7", suffix: nil)
+        episode.artist = "Tide Notes"
+        episode.albumID = "pc-1"
+        await store.restore()
+        store.add(episode)
+        #expect(await eventually { store.contains(episode) })
+        #expect(store.file(for: episode)?.pathExtension == "mp3", "episodes are not converted to FLAC")
+        #expect(store.podcast("pc-1")?.episodes.map(\.id) == ["pe-7"])
+        #expect(store.podcast("pc-1")?.podcast.title == "Tide Notes")
+        store.remove(episode)
+        #expect(store.podcast("pc-1") == nil)
+        #expect(await eventually { audioFiles == 0 })
+        store.add(song("ir-1"))
+        #expect(store.isEmpty, "a broadcast has no end to download")
+    }
+
     @Test func anotherAccountFindsNothing() async {
         let first = store()
         await first.restore()
@@ -100,6 +118,7 @@ import Testing
         #expect(DownloadsStore.name(for: song("1", suffix: "m4a"), quality: .original).hasSuffix(".m4a"))
         #expect(DownloadsStore.name(for: song("1", suffix: "ape"), quality: .original).hasSuffix(".flac"))
         #expect(DownloadsStore.name(for: song("1", suffix: "flac"), quality: .high).hasSuffix(".mp3"))
+        #expect(DownloadsStore.name(for: song("pe-1", suffix: "m4a"), quality: .high).hasSuffix(".m4a"), "the server doesn’t convert episodes")
     }
 }
 

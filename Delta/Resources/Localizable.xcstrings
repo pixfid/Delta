@@ -446,6 +446,16 @@
         }
       }
     },
+    "Cancel the download" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить загрузку"
+          }
+        }
+      }
+    },
     "Cellular" : {
       "localizations" : {
         "ru" : {
@@ -692,6 +702,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Изменить"
+          }
+        }
+      }
+    },
+    "Episodes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выпуски"
           }
         }
       }
@@ -1002,6 +1022,16 @@
         }
       }
     },
+    "Not downloaded. Try again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не загрузилось. Повторить"
+          }
+        }
+      }
+    },
     "Not everything is downloaded. Try again" : {
       "localizations" : {
         "ru" : {
@@ -1092,12 +1122,12 @@
         }
       }
     },
-    "Open an album or a playlist and choose “Download”: it will play without a network." : {
+    "Open an album, a playlist or a podcast and choose “Download”: it will play without a network." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте альбом или плейлист и нажмите «Загрузить»: он будет играть без сети."
+            "value" : "Откройте альбом, плейлист или подкаст и нажмите «Загрузить»: музыка и выпуски будут играть без сети."
           }
         }
       }

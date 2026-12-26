@@ -43,7 +43,7 @@ final class DownloadsStore {
     }
 
     private(set) var collections: [DownloadedCollection] = []
-    /// Songs chosen one by one.
+    /// Songs and podcast episodes chosen one by one.
     private(set) var singles: [Song] = []
     private(set) var files: [String: File] = [:]
     /// Songs the server didn't give; asked for again on request and at the next launch.
@@ -96,6 +96,13 @@ final class DownloadsStore {
         return PlaylistDetail(playlist: playlist, songs: kept.songs)
     }
 
+    /// What is left of a podcast without the server: its downloaded episodes.
+    func podcast(_ id: String) -> PodcastDetail? {
+        let episodes = singles.filter { $0.kind == .episode && $0.albumID == id }
+        guard let first = episodes.first else { return nil }
+        return PodcastDetail(podcast: Podcast(id: id, title: first.artist ?? "", artworkID: first.artworkID), episodes: episodes.map { Episode(song: $0) })
+    }
+
     func file(for song: Song) -> URL? { files[song.id].map { directory.appending(path: $0.name) } }
 
     // MARK: Choosing
@@ -118,7 +125,7 @@ final class DownloadsStore {
     }
 
     func add(_ song: Song) {
-        guard song.kind == .music, !isSingle(song) else { return }
+        guard song.kind != .station, !isSingle(song) else { return }
         singles.insert(song, at: 0)
         failed.remove(song.id)
         sync()
@@ -210,6 +217,8 @@ final class DownloadsStore {
     /// AVPlayer goes by the extension of a local file, so it tells what the server was asked for.
     static func name(for song: Song, quality: AudioQuality) -> String {
         let suffix = song.suffix?.lowercased() ?? ""
+        // Episodes come as they are, and an address without an extension is nearly always MP3.
+        if song.kind == .episode { return hash(song.id) + "." + (SubsonicRepository.playable.contains(suffix) ? suffix : "mp3") }
         let format = quality.bitRate != nil ? "mp3" : SubsonicRepository.playable.contains(suffix) ? suffix : "flac"
         return hash(song.id) + "." + format
     }
