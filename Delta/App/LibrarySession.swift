@@ -10,35 +10,47 @@ final class LibrarySession {
     let favorites: FavoritesStore
     let history: HistoryStore
     let playlists: PlaylistsStore
+    let downloads: DownloadsStore
     let playback: PlaybackController
     let accent: AccentStore
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let controls: SystemMediaControls
 
-    init(repository: any MusicRepository, engine: any PlaybackEngine, settings: SettingsStore, reachability: Reachability, store: LocalStore = LocalStore()) {
+    init(account: String, repository: any MusicRepository, engine: any PlaybackEngine, settings: SettingsStore, reachability: Reachability,
+         store: LocalStore = LocalStore(), transport: DownloadTransport = .shared) {
         self.repository = repository
         self.store = store
-        artwork = ArtworkCache(diskLimit: settings.artworkLimit << 20) { try await repository.artworkData(id: $0, size: $1) }
+        artwork = ArtworkCache(diskLimit: settings.artworkLimit << 20) {
+            if let kept = DownloadsStore.cover($0, in: transport.directory) { return kept }
+            return try await repository.artworkData(id: $0, size: $1)
+        }
+        let downloads = DownloadsStore(account: account, repository: repository, settings: settings, transport: transport)
+        self.downloads = downloads
         favorites = FavoritesStore(repository: repository)
         history = HistoryStore(store: store)
         playlists = PlaylistsStore(repository: repository)
         playback = PlaybackController(engine: engine, repository: repository, store: store, history: history, quality: {
             reachability.isExpensive ? settings.cellularQuality : settings.wifiQuality
-        }, leveling: { settings.leveling })
+        }, leveling: { settings.leveling }, localFile: { downloads.file(for: $0) })
         accent = AccentStore(artwork: artwork)
         controls = SystemMediaControls(playback: playback, artwork: artwork)
+        // Not from the screen: the system may wake the app just to hand over downloads.
+        Task { await downloads.restore() }
     }
 
     func restore() async {
+        await downloads.restore() // the queue is to find its files
         async let history: Void = history.restore()
         async let playback: Void = playback.restore()
         _ = await (history, playback)
         await artwork.trim()
     }
 
-    func close() async {
+    /// - Parameter keepingDownloads: when the server ended the session, not the user.
+    func close(keepingDownloads: Bool) async {
         playback.reset()
         controls.disconnect()
+        await downloads.close(keepingFiles: keepingDownloads)
         await store.removeAll()
         await artwork.clear()
     }

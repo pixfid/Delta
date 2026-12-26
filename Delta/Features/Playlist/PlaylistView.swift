@@ -8,7 +8,11 @@ struct PlaylistView: View {
     @State private var isEditing = false
 
     var body: some View {
-        Loadable(id: [AnyHashable(id), AnyHashable(library.playlists.revision)]) { try await library.repository.playlist(id: id) } content: { detail in
+        Loadable(id: [AnyHashable(id), AnyHashable(library.playlists.revision)], kept: { library.downloads.playlist(id) }) {
+            let detail = try await library.repository.playlist(id: id)
+            library.downloads.refresh(DownloadedCollection(detail))
+            return detail
+        } content: { detail in
             if isEditing {
                 PlaylistEditor(detail: detail) { isEditing = false }
             } else {
@@ -34,7 +38,7 @@ struct PlaylistView: View {
             } else {
                 PlayKeys(play: { library.playback.play(detail.songs) }, shuffle: { library.playback.play(detail.songs, shuffled: true) })
                     .plainRow()
-                    .padding(.bottom, Space.s)
+                DownloadKey(collection: DownloadedCollection(detail)).plainRow()
             }
             if app.owns(detail.playlist) {
                 HStack(spacing: 0) {
@@ -143,7 +147,10 @@ private struct PlaylistEditor: View {
     }
 
     private func save() { run { await library.playlists.save(detail, name: name, order: order) } then: { done() } }
-    private func delete() { run { await library.playlists.delete(detail.playlist) } then: { dismiss() } }
+    private func delete() { run { await library.playlists.delete(detail.playlist) } then: {
+        library.downloads.remove(DownloadedCollection.id(playlist: detail.playlist.id))
+        dismiss()
+    } }
 
     private func run(_ work: @escaping () async -> Bool, then: @escaping () -> Void) {
         isBusy = true

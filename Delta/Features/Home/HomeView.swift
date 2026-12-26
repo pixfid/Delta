@@ -93,7 +93,7 @@ struct HomeView: View {
         if !songs.isEmpty {
             SectionTitle("Favorites")
             HStack(spacing: 1) {
-                Button { settings.librarySections.contains(.favorites) ? router.openFavorites() : router.open(.favorites) } label: {
+                Button { router.show(.favorites, isListed: settings.librarySections.contains(.favorites)) } label: {
                     Text("\(songs.count) songs").font(.label).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).padding(.leading, Space.l)
                 }
                 .buttonStyle(KeyStyle())

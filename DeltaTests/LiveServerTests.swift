@@ -74,6 +74,38 @@ private let environment = ProcessInfo.processInfo.environment
         await #expect(throws: APIError.notFound) { try await repository.playlist(id: playlist.id) }
     }
 
+    /// Every format as a file on the device, joined to the next one like a stream.
+    @Test func downloadsPlayWithoutTheServer() async throws {
+        let repository = try await repository(), directory = temporaryDirectory()
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let downloads = DownloadsStore(account: "live", repository: repository, settings: settings,
+                                       transport: DownloadTransport(directory: directory, configuration: .ephemeral))
+        await downloads.restore()
+        var kinds: Set<String> = [], albums: [Album] = []
+        for album in try await repository.albums(sort: .name, genre: nil, offset: 0, count: 50) where album.songCount > 1 {
+            let detail = try await repository.album(id: album.id)
+            guard let suffix = detail.songs.first?.suffix, kinds.insert(suffix).inserted else { continue }
+            downloads.add(DownloadedCollection(detail))
+            albums.append(album)
+        }
+        #expect(await wait { downloads.files.count == downloads.songs.count })
+        #expect(downloads.failed.isEmpty)
+        for album in albums {
+            let songs = try #require(downloads.album(album.id)).songs
+            let store = LocalStore(directory: temporaryDirectory()), repository = FakeRepository()
+            repository.online = false
+            let playback = PlaybackController(engine: AVPlaybackEngine(), repository: repository, store: store, history: HistoryStore(store: store),
+                                              quality: { .original }, leveling: { .track }, localFile: { downloads.file(for: $0) })
+            playback.play(songs)
+            #expect(await wait { playback.status == .playing && playback.clock.position > 0.5 }, "\(songs[0].suffix ?? "")")
+            playback.seek(to: playback.clock.duration - 1)
+            #expect(await wait { playback.current?.song.id == songs[1].id && playback.clock.position > 0.3 }, "\(songs[0].suffix ?? "")")
+            #expect(playback.problem == nil)
+            playback.reset()
+        }
+        await downloads.close(keepingFiles: false)
+    }
+
     /// The real engine: starts, seeks, and passes to the next song by itself.
     @Test(arguments: AudioQuality.allCases)
     func playsSeeksAndAdvances(quality: AudioQuality) async throws {

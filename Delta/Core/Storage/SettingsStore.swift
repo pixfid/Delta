@@ -20,6 +20,8 @@ final class SettingsStore {
     var wifiQuality: AudioQuality { didSet { defaults.set(wifiQuality.rawValue, forKey: "wifiQuality") } }
     var cellularQuality: AudioQuality { didSet { defaults.set(cellularQuality.rawValue, forKey: "cellularQuality") } }
     var leveling: Leveling { didSet { defaults.set(leveling.rawValue, forKey: "leveling") } }
+    var downloadQuality: AudioQuality { didSet { defaults.set(downloadQuality.rawValue, forKey: "downloadQuality") } }
+    var downloadsOnCellular: Bool { didSet { defaults.set(downloadsOnCellular, forKey: "downloadsOnCellular") } }
     /// Megabytes of covers kept on disk.
     var artworkLimit: Int { didSet { defaults.set(artworkLimit, forKey: "artworkLimit") } }
 
@@ -42,6 +44,8 @@ final class SettingsStore {
         wifiQuality = defaults.string(forKey: "wifiQuality").flatMap(AudioQuality.init) ?? .original
         cellularQuality = defaults.string(forKey: "cellularQuality").flatMap(AudioQuality.init) ?? .high
         leveling = defaults.string(forKey: "leveling").flatMap(Leveling.init) ?? .off
+        downloadQuality = defaults.string(forKey: "downloadQuality").flatMap(AudioQuality.init) ?? .original
+        downloadsOnCellular = defaults.bool(forKey: "downloadsOnCellular")
         artworkLimit = defaults.object(forKey: "artworkLimit") as? Int ?? 250
         let order = (defaults.stringArray(forKey: "libraryOrder") ?? []).compactMap(LibraryCategory.init)
         // Sections a later version brings go to the end, shown.

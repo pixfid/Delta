@@ -31,6 +31,7 @@ extension LibraryCategory {
         case .favorites: "Favorites"
         case .radio: "Radio"
         case .podcasts: "Podcasts"
+        case .downloads: "Downloads"
         }
     }
 }
@@ -106,6 +107,7 @@ private struct LibraryPages: View {
         case .favorites: FavoritesList()
         case .radio: StationsList()
         case .podcasts: PodcastsList()
+        case .downloads: DownloadsList()
         }
     }
 }

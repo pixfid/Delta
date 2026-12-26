@@ -15,9 +15,11 @@ struct PreviewLibrary<Content: View>: View {
     init(playing: Bool = true, repository: PreviewRepository = PreviewRepository(), @ViewBuilder content: () -> Content) {
         let app = AppModel.preview()
         _app = State(initialValue: app)
-        _library = State(initialValue: LibrarySession(repository: repository, engine: PreviewEngine(), settings: app.settings,
+        _library = State(initialValue: LibrarySession(account: "preview", repository: repository, engine: PreviewEngine(), settings: app.settings,
                                                       reachability: app.reachability,
-                                                      store: LocalStore(directory: .temporaryDirectory.appending(path: UUID().uuidString))))
+                                                      store: LocalStore(directory: .temporaryDirectory.appending(path: UUID().uuidString)),
+                                                      transport: DownloadTransport(directory: .temporaryDirectory.appending(path: UUID().uuidString),
+                                                                                   configuration: .ephemeral)))
         self.playing = playing
         self.content = content()
     }

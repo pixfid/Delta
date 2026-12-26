@@ -13,8 +13,9 @@ import UIKit
             Album(id: "\($0)", name: "Album \($0)", artist: "Artist", artistID: nil, artworkID: nil, songCount: 1, duration: 1, year: 2026, isStarred: false)
         }
         let app = AppModel.preview()
-        let library = LibrarySession(repository: repository, engine: FakeEngine(), settings: app.settings, reachability: app.reachability,
-                                     store: LocalStore(directory: temporaryDirectory()))
+        let library = LibrarySession(account: "test", repository: repository, engine: FakeEngine(), settings: app.settings, reachability: app.reachability,
+                                     store: LocalStore(directory: temporaryDirectory()),
+                                     transport: DownloadTransport(directory: temporaryDirectory(), configuration: .ephemeral))
         let router = Router()
         router.libraryCategory = category
         let window = UIWindow(windowScene: scene)

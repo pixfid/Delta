@@ -49,6 +49,9 @@ final class PlaybackController {
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let quality: () -> AudioQuality
     @ObservationIgnored private let leveling: () -> Leveling
+    /// Where a downloaded song is.
+    @ObservationIgnored private let localFile: (Song) -> URL?
+    @ObservationIgnored private let reports: PlayReports
     @ObservationIgnored private let retryDelays: [Duration]
     @ObservationIgnored private let patience: Duration
     @ObservationIgnored private let onAirInterval: Duration
@@ -76,7 +79,8 @@ final class PlaybackController {
     @ObservationIgnored private var lastSavedPosition: Double = 0
 
     init(engine: any PlaybackEngine, repository: any MusicRepository, store: LocalStore, history: HistoryStore,
-         quality: @escaping () -> AudioQuality, leveling: @escaping () -> Leveling = { .off }, retryDelays: [Duration] = [1, 2, 4, 8, 15, 30, 30, 60].map { .seconds($0) },
+         quality: @escaping () -> AudioQuality, leveling: @escaping () -> Leveling = { .off },
+         localFile: @escaping (Song) -> URL? = { _ in nil }, retryDelays: [Duration] = [1, 2, 4, 8, 15, 30, 30, 60].map { .seconds($0) },
          patience: Duration = .seconds(6), onAirInterval: Duration = .seconds(10)) {
         self.engine = engine
         self.repository = repository
@@ -84,6 +88,8 @@ final class PlaybackController {
         self.history = history
         self.quality = quality
         self.leveling = leveling
+        self.localFile = localFile
+        reports = PlayReports(repository: repository, store: store)
         self.retryDelays = retryDelays
         self.patience = patience
         self.onAirInterval = onAirInterval
@@ -115,6 +121,7 @@ final class PlaybackController {
     /// Brings back the queue of the last run, paused. Falls back to the queue
     /// the server keeps from another device.
     func restore() async {
+        Task { await reports.send() }
         if let snapshot: PlaybackSnapshot = await store.load(.queue), !snapshot.queue.isEmpty {
             adopt(snapshot.queue, at: snapshot.position)
         } else if let saved = try? await repository.savedQueue() {
@@ -166,9 +173,10 @@ final class PlaybackController {
 
     private func engineItem(_ item: QueueItem) -> EngineItem {
         let quality = quality(), fallback = fallbacks[item.id]
-        let isMP3 = quality.mp3BitRate(fallback: fallback) != nil
+        let file = fallback == nil ? localFile(item.song) : nil // a file that didn't play is asked for in another form
+        let isMP3 = file.map { $0.pathExtension == "mp3" } ?? (quality.mp3BitRate(fallback: fallback) != nil)
         if isMP3 != mp3Streams.contains(item.id) { mp3Streams.formSymmetricDifference([item.id]) }
-        return EngineItem(id: item.id, url: repository.streamURL(for: item.song, quality: quality, fallback: fallback),
+        return EngineItem(id: item.id, url: file ?? repository.streamURL(for: item.song, quality: quality, fallback: fallback),
                           isLive: item.song.kind == .station, volume: leveling().volume(for: item.song.loudness))
     }
 
@@ -514,6 +522,11 @@ final class PlaybackController {
     private func reconnect() {
         guard isActive else { isLoaded = false; return }
         guard reloads < retryDelays.count else { return giveUp() }
+        if reloads == 0, let item = queue.current, localFile(item.song) != nil {
+            // Downloaded while it was streaming: no server needed.
+            reloads = 1
+            return load(item, at: clock.position, playing: true)
+        }
         setStatus(.reconnecting)
         onChange?()
         recovery?.cancel()
@@ -554,6 +567,7 @@ final class PlaybackController {
     /// The network came back: no need to wait for the next attempt.
     func networkRestored() {
         if status == .reconnecting { reconnectNow() }
+        Task { await reports.send() }
     }
 
     private func reconnectNow() {
@@ -602,7 +616,8 @@ final class PlaybackController {
     private func countIfHeard() {
         guard !isCounted, let song = current?.song, song.kind == .music, clock.duration > 0, listened >= min(clock.duration / 2, 240) else { return }
         isCounted = true
-        Task { try? await repository.reportPlayed(songID: song.id, at: .now) }
+        let isLocal = localFile(song) != nil
+        Task { await reports.report(song.id, at: .now, keeps: isLocal) }
     }
 
     // MARK: Saving

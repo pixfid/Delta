@@ -149,7 +149,7 @@ struct SubsonicRepository: MusicRepository {
     }
 
     /// Containers AVPlayer opens. Anything else (Ogg, Opus, Matroska, WMA) is asked for as FLAC.
-    private static let playable: Set<String> = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff"]
+    static let playable: Set<String> = ["flac", "mp3", "m4a", "mp4", "aac", "wav", "aif", "aiff"]
 
     func streamURL(for song: Song, quality: AudioQuality, fallback: StreamFallback?) -> URL {
         var parameters: [URLQueryItem] = [.init("id", song.id)]

@@ -28,6 +28,7 @@ struct SongRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: Space.s)
+                if library.downloads.contains(song) { Image(systemName: "arrow.down").font(.caption2.weight(.semibold)).foregroundStyle(.inkSoft) }
                 if isStarred { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.inkSoft) }
                 Text(TimeText.clock(Double(song.duration))).font(.digits).foregroundStyle(.inkSoft)
             }
@@ -37,7 +38,8 @@ struct SongRow: View {
         .buttonStyle(KeyStyle(kind: .bare))
         .contextMenu { SongMenu(song: song) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [song.title, song.artist, TimeText.spoken(Double(song.duration))].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [song.title, song.artist, TimeText.spoken(Double(song.duration)),
+                                                     library.downloads.contains(song) ? String(localized: "Downloaded") : nil].compactMap(\.self).joined(separator: ", ")))
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { play() }
         .accessibilityAction(named: "Play next") { library.playback.playNext([song]) }
@@ -87,6 +89,11 @@ struct SongMenu: View {
             library.favorites.toggle(song.id, kind: .song, loaded: song.isStarred)
         }
         Button("Add to playlist…", systemImage: "music.note.list") { router.songForPlaylist = song }
+        if library.downloads.isSingle(song) {
+            Button("Remove from iPhone", systemImage: "trash") { library.downloads.remove(song) }
+        } else if !library.downloads.contains(song) {
+            Button("Download", systemImage: "arrow.down") { library.downloads.add(song) }
+        }
         if let id = song.albumID { Button("Go to album", systemImage: "square.stack") { router.open(.album(id)) } }
         GoToArtist(id: song.artistID, artists: song.artists)
     }

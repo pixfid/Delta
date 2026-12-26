@@ -7,8 +7,8 @@ struct PlaybackSnapshot: Codable, Sendable {
     var position: Double
 }
 
-/// Small JSON files of the signed-in account: the queue, recent songs and
-/// search results. Reading and writing happen off the main thread.
+/// Small JSON files of the signed-in account: the queue, recent songs,
+/// search results and plays not reported yet. Reading and writing happen off the main thread.
 actor LocalStore {
     private let directory: URL
 
@@ -16,7 +16,7 @@ actor LocalStore {
         self.directory = directory
     }
 
-    enum File: String { case queue, recentSongs, recentlyFound }
+    enum File: String { case queue, recentSongs, recentlyFound, waitingPlays }
 
     func load<Value: Decodable & Sendable>(_ file: File, as type: Value.Type = Value.self) -> Value? {
         guard let data = try? Data(contentsOf: url(file)) else { return nil }

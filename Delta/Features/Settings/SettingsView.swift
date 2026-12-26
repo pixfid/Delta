@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var cacheSize: Int?
     @State private var confirmsSignOut = false
+    @State private var confirmsRemoval = false
     @State private var check: Result<Void, any Error>?
     @State private var isChecking = false
 
@@ -41,6 +42,7 @@ struct SettingsView: View {
                     } footer: {
                         Text("Songs play equally loud (ReplayGain). “By album” keeps the difference between the songs of an album.")
                     }
+                    downloads
                     SwiftUI.Section("Covers on this iPhone") {
                         LabeledContent("Used") {
                             Text(cacheSize.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "…")
@@ -72,8 +74,28 @@ struct SettingsView: View {
         .onChange(of: settings.artworkLimit) { _, limit in
             Task { await library.artwork.setDiskLimit(limit << 20); await measure() }
         }
+        .onChange(of: settings.downloadsOnCellular) { library.downloads.cellularChanged() }
         .onChange(of: settings.leveling) { library.playback.levelingChanged() }
         .onChange(of: [settings.wifiQuality, settings.cellularQuality]) { library.playback.qualityChanged() }
+    }
+
+    private var downloads: some View {
+        @Bindable var settings = settings
+        return SwiftUI.Section {
+            LabeledContent("Used", value: ByteCountFormatter.string(fromByteCount: Int64(library.downloads.size), countStyle: .file))
+            quality("Quality", $settings.downloadQuality)
+            Toggle("Over cellular", isOn: $settings.downloadsOnCellular)
+            if confirmsRemoval {
+                HStack {
+                    Button("Cancel") { confirmsRemoval = false }.foregroundStyle(.lamp)
+                    Spacer()
+                    Button("Remove all", role: .destructive) { confirmsRemoval = false; library.downloads.removeAll() }.foregroundStyle(.alarm)
+                }
+                .buttonStyle(.borderless)
+            } else if !library.downloads.isEmpty {
+                Button("Remove all downloads", role: .destructive) { withAnimation(.panel) { confirmsRemoval = true } }.foregroundStyle(.alarm)
+            }
+        } header: { Text("Downloads") } footer: { Text("Another quality applies to the next downloads.") }
     }
 
     private var server: some View {
@@ -100,7 +122,7 @@ struct SettingsView: View {
             if confirmsSignOut {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("Sign out of this server?")
-                    Text("The queue, history and covers on this iPhone are deleted. Music and playlists on the server stay.")
+                    Text("The queue, history, covers and downloads on this iPhone are deleted. Music and playlists on the server stay.")
                         .font(.detail).foregroundStyle(.inkSoft)
                 }
                 HStack {

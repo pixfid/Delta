@@ -11,20 +11,20 @@ import Testing
         settings.libraryOrder.move(fromOffsets: [5], toOffset: 0)
         settings.setSection(.artists, shown: false)
         let restarted = SettingsStore(defaults: defaults)
-        #expect(restarted.librarySections == [.radio, .albums, .songs, .playlists, .favorites, .podcasts])
+        #expect(restarted.librarySections == [.radio, .albums, .songs, .playlists, .favorites, .podcasts, .downloads])
         restarted.setSection(.artists, shown: true)
-        #expect(restarted.librarySections == [.radio, .albums, .artists, .songs, .playlists, .favorites, .podcasts], "a hidden section keeps its place")
+        #expect(restarted.librarySections == [.radio, .albums, .artists, .songs, .playlists, .favorites, .podcasts, .downloads], "a hidden section keeps its place")
     }
 
     @Test func theLastSectionStays() {
         let settings = SettingsStore(defaults: defaults)
         for section in LibraryCategory.allCases { settings.setSection(section, shown: false) }
-        #expect(settings.librarySections == [.podcasts])
+        #expect(settings.librarySections == [.downloads])
     }
 
     @Test func aSectionTheSavedOrderDoesNotKnowIsShownLast() {
         defaults.set(["songs", "retired", "albums"], forKey: "libraryOrder")
-        #expect(SettingsStore(defaults: defaults).librarySections == [.songs, .albums, .artists, .playlists, .favorites, .radio, .podcasts])
+        #expect(SettingsStore(defaults: defaults).librarySections == [.songs, .albums, .artists, .playlists, .favorites, .radio, .podcasts, .downloads])
     }
 }
 

@@ -8,10 +8,10 @@ enum Route: Hashable {
     case playlist(String)
     case podcast(String)
     /// For when the section itself is hidden from the library.
-    case favorites
+    case favorites, downloads
 }
 
-enum LibraryCategory: String, CaseIterable, Hashable { case albums, artists, songs, playlists, favorites, radio, podcasts }
+enum LibraryCategory: String, CaseIterable, Hashable { case albums, artists, songs, playlists, favorites, radio, podcasts, downloads }
 
 @MainActor @Observable
 final class Router {
@@ -37,8 +37,11 @@ final class Router {
         paths[section, default: []].append(route)
     }
 
-    func openFavorites() {
-        libraryCategory = .favorites
+    /// - Parameter isListed: a section hidden from the library opens as a page of its own.
+    func show(_ category: LibraryCategory, isListed: Bool) {
+        guard isListed else { return open(category == .downloads ? .downloads : .favorites) }
+        isPlayerOpen = false
+        libraryCategory = category
         paths[.library] = []
         visited.insert(.library)
         section = .library

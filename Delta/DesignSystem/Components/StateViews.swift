@@ -19,6 +19,9 @@ struct EmptyState: View {
 struct FailureState: View {
     let error: any Error
     let retry: () -> Void
+    @Environment(LibrarySession.self) private var library: LibrarySession?
+    @Environment(Router.self) private var router: Router?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -28,6 +31,12 @@ struct FailureState: View {
                 Text("Try again").font(.label).padding(.horizontal, Space.l).frame(minHeight: 48)
             }
             .buttonStyle(KeyStyle())
+            if let library, let router, let settings, !library.downloads.isEmpty, (error as? APIError)?.isConnectivity == true {
+                Button { router.show(.downloads, isListed: settings.librarySections.contains(.downloads)) } label: {
+                    Text("Open downloads").font(.label).padding(.horizontal, Space.l).frame(minHeight: 48)
+                }
+                .buttonStyle(KeyStyle())
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Space.l)
@@ -44,15 +53,18 @@ struct LoadingState: View {
 struct Loadable<Value: Sendable, Content: View>: View {
     let id: AnyHashable
     let refreshes: Bool
+    /// What can be shown before the server answers, and instead of its answer.
+    let kept: () -> Value?
     let load: () async throws -> Value
     @ViewBuilder let content: (Value) -> Content
 
     @State private var result: Result<Value, any Error>?
     @State private var attempt = 0
 
-    init(id: some Hashable, refreshes: Bool = true, load: @escaping () async throws -> Value, @ViewBuilder content: @escaping (Value) -> Content) {
+    init(id: some Hashable, refreshes: Bool = true, kept: @escaping () -> Value? = { nil }, load: @escaping () async throws -> Value, @ViewBuilder content: @escaping (Value) -> Content) {
         self.id = AnyHashable(id)
         self.refreshes = refreshes
+        self.kept = kept
         self.load = load
         self.content = content
     }
@@ -75,6 +87,7 @@ struct Loadable<Value: Sendable, Content: View>: View {
     }
 
     private func run() async {
+        if result == nil, let kept = kept() { result = .success(kept) }
         do {
             let value = try await load()
             if !Task.isCancelled { result = .success(value) }

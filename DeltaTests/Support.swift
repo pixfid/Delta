@@ -114,7 +114,7 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     func search(_ query: String) async throws -> Catalog { Catalog() }
     func setFavorite(_ starred: Bool, id: String, kind: FavoriteKind) async throws { if favoriteFails { throw APIError.offline } }
     func reportNowPlaying(songID: String) async throws {}
-    func reportPlayed(songID: String, at date: Date) async throws { lock.withLock { _played.append(songID) } }
+    func reportPlayed(songID: String, at date: Date) async throws { if !online { throw APIError.unreachable }; lock.withLock { _played.append(songID) } }
     func saveQueue(songIDs: [String], currentID: String?, position: Double) async throws {}
     func savedQueue() async throws -> SavedQueue? { saved }
     func artworkData(id: String, size: Int) async throws -> Data { throw APIError.notFound }

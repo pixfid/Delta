@@ -5,13 +5,17 @@ struct AlbumView: View {
     @Environment(LibrarySession.self) private var library
 
     var body: some View {
-        Loadable(id: id) { try await library.repository.album(id: id) } content: { detail in
+        Loadable(id: id, kept: { library.downloads.album(id) }) {
+            let detail = try await library.repository.album(id: id)
+            library.downloads.refresh(DownloadedCollection(detail))
+            return detail
+        } content: { detail in
             List {
                 AlbumHeader(album: detail.album, songs: detail.songs).plainRow()
                 PlayKeys(play: { library.playback.play(detail.songs) }, shuffle: { library.playback.play(detail.songs, shuffled: true) })
                     .disabled(detail.songs.isEmpty)
                     .plainRow()
-                    .padding(.bottom, Space.s)
+                if !detail.songs.isEmpty { DownloadKey(collection: DownloadedCollection(detail)).plainRow() }
                 let discs = Set(detail.songs.map { $0.disc ?? 1 }).count
                 ForEach(Array(detail.songs.enumerated()), id: \.element.id) { index, song in
                     if discs > 1, index == 0 || detail.songs[index - 1].disc != song.disc {

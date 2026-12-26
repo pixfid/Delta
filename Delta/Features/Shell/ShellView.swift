@@ -76,6 +76,7 @@ struct ShellView: View {
             case .playlist(let id): PlaylistView(id: id)
             case .podcast(let id): PodcastView(id: id)
             case .favorites: FavoritesList()
+            case .downloads: DownloadsList()
             }
         }
         .backBar()
