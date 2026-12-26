@@ -78,12 +78,16 @@ struct Episode: Identifiable, Hashable, Sendable {
     var song: Song
     var about: String?
     var published: Date?
+    /// Bytes, as the feed tells; often wrong or missing.
+    var size: Int?
     var id: String { song.id }
 }
 
 struct PodcastDetail: Hashable, Sendable {
     let podcast: Podcast
     let episodes: [Episode]
+    /// Only what is on the device: the server didn't answer.
+    var isPartial = false
 }
 
 struct Album: Identifiable, Hashable, Codable, Sendable {

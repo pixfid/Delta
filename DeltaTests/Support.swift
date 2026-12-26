@@ -76,6 +76,7 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     private var _added: [[String]] = []
     var added: [[String]] { lock.withLock { _added } }
     var played: [String] { lock.withLock { _played } }
+    nonisolated(unsafe) var podcast: PodcastDetail?
     var online: Bool { get { lock.withLock { _online } } set { lock.withLock { _online = newValue } } }
     var saved: SavedQueue? { get { lock.withLock { _saved } } set { lock.withLock { _saved = newValue } } }
     var albums: [Album] { get { lock.withLock { _albums } } set { lock.withLock { _albums = newValue } } }
@@ -113,7 +114,11 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     func stations() async throws -> [Station] { [] }
     func onAir(stationID: String) async throws -> String? { onAirTitle }
     func podcasts() async throws -> [Podcast] { [] }
-    func podcast(id: String) async throws -> PodcastDetail { throw APIError.notFound }
+    func podcast(id: String) async throws -> PodcastDetail {
+        if !online { throw APIError.offline }
+        guard let podcast else { throw APIError.notFound }
+        return podcast
+    }
     func isAdministrator() async throws -> Bool { true }
     func addStation(url: String, name: String?) async throws { lock.withLock { _added.append([url, name].compactMap(\.self)) } }
     func deleteStation(id: String) async throws {}

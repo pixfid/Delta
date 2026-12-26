@@ -93,6 +93,70 @@ import Testing
         #expect(store.isEmpty, "a broadcast has no end to download")
     }
 
+    private func podcast(_ days: [Int]) -> PodcastDetail {
+        PodcastDetail(podcast: Podcast(id: "pc-1", title: "P"), episodes: days.map { Episode(song: song("pe-\($0)", suffix: "mp3"), published: Date(timeIntervalSince1970: Double($0) * 86400)) })
+    }
+
+    @Test func newEpisodesComeByThemselvesOnceAndOldOnesDoNot() async {
+        let first = store()
+        await first.restore()
+        first.follow(podcast([10, 9]))
+        #expect(first.isEmpty, "what is already out is chosen by hand")
+        await first.saveNow()
+
+        let second = store() // the choice survives a restart
+        repository.podcast = podcast([11, 10, 9, 3]) // 3 is an old episode under a new id
+        await second.checkPodcasts()
+        #expect(second.songs.map(\.id) == ["pe-11"])
+        #expect(await eventually { second.files.count == 1 })
+        second.remove(song("pe-11"))
+        second.notice(podcast([11, 10, 9, 3]))
+        #expect(second.isEmpty, "an episode removed after listening doesn't come back")
+
+        second.unfollow(podcast([]).podcast)
+        second.notice(podcast([12, 11]))
+        #expect(second.isEmpty)
+    }
+
+    @Test func aPodcastDeletedOnTheServerIsNoLongerFollowedButAFailureChangesNothing() async {
+        let store = store()
+        await store.restore()
+        store.follow(podcast([1]))
+        repository.online = false
+        await store.checkPodcasts()
+        #expect(store.followsPodcasts)
+        repository.online = true
+        await store.checkPodcasts()
+        #expect(!store.followsPodcasts)
+    }
+
+    @Test func aWholePodcastIsAddedAndRemovedAtOnce() async {
+        let store = store()
+        await store.restore()
+        store.add(podcast([3, 2, 1]).episodes)
+        #expect(store.songs.map(\.id) == ["pe-3", "pe-2", "pe-1"])
+        #expect(await eventually { store.files.count == 3 })
+        #expect(store.progress.isEmpty)
+        store.remove(["pe-3", "pe-2", "pe-1"])
+        #expect(store.isEmpty && store.files.isEmpty)
+    }
+
+    /// The list on a phone was written before podcasts could be followed.
+    @Test func aListOfAnEarlierVersionKeepsItsFiles() async throws {
+        let first = store()
+        await first.restore()
+        first.add(song("1"))
+        #expect(await eventually { first.files.count == 1 })
+        await first.saveNow()
+        let url = directory.appending(path: "manifest.json")
+        var list = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect(list.removeValue(forKey: "followed") != nil)
+        try JSONSerialization.data(withJSONObject: list).write(to: url)
+        let second = store()
+        await second.restore()
+        #expect(second.files.count == 1)
+    }
+
     @Test func anotherAccountFindsNothing() async {
         let first = store()
         await first.restore()

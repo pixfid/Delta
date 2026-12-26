@@ -9,6 +9,7 @@ struct PodcastView: View {
         Loadable(id: id, load: load) { detail in
             List {
                 header(detail.podcast).plainRow()
+                if !detail.isPartial, !detail.episodes.isEmpty { PodcastDownloads(detail: detail).plainRow() }
                 if detail.episodes.isEmpty { EmptyState(title: "No episodes yet").plainRow() }
                 ForEach(Array(detail.episodes.enumerated()), id: \.element.id) { index, episode in
                     EpisodeRow(episode: episode) {
@@ -23,7 +24,9 @@ struct PodcastView: View {
 
     private func load() async throws -> PodcastDetail {
         do {
-            return try await library.repository.podcast(id: id)
+            let detail = try await library.repository.podcast(id: id)
+            library.downloads.notice(detail)
+            return detail
         } catch let error as APIError where error.isConnectivity {
             guard let kept = library.downloads.podcast(id) else { throw error }
             return kept
@@ -84,6 +87,69 @@ struct EpisodeRow: View {
     }
 }
 
+/// The whole podcast at once, and its new episodes by themselves.
+private struct PodcastDownloads: View {
+    let detail: PodcastDetail
+    @Environment(LibrarySession.self) private var library
+    @State private var question: Question?
+    private enum Question { case add, remove }
+
+    var body: some View {
+        let downloads = library.downloads, chosen = Set(downloads.singles.map(\.id))
+        let missing = detail.episodes.filter { !chosen.contains($0.id) }, here = detail.episodes.filter { chosen.contains($0.id) }
+        let done = here.count { downloads.contains($0.song) }
+        VStack(alignment: .leading, spacing: 0) {
+            switch question {
+            case .add:
+                ask(volume(missing), "Download") { downloads.add(missing) }
+            case .remove:
+                ask(Text("Remove every downloaded episode of this podcast?"), "Remove from iPhone", isDestructive: true) { downloads.remove(Set(here.map(\.id))) }
+            case nil:
+                if !missing.isEmpty { key("Download all episodes", "arrow.down") { question = .add } }
+                if here.contains(where: { downloads.failed.contains($0.id) }) {
+                    key("Not everything is downloaded. Try again", "arrow.clockwise") { downloads.retry() }
+                } else if done < here.count {
+                    key("Downloading: \(done) of \(here.count)", "arrow.down.to.line") { question = .remove }
+                } else if done > 0 {
+                    key("Downloaded: \(done) of \(detail.episodes.count)", "checkmark") { question = .remove }
+                }
+            }
+            Toggle("Download new episodes", isOn: Binding { downloads.follows(detail.podcast) } set: { $0 ? downloads.follow(detail) : downloads.unfollow(detail.podcast) })
+                .font(.label).tint(.lamp).padding(.horizontal, Space.l).frame(minHeight: 52)
+        }
+        .padding(.bottom, Space.s)
+    }
+
+    /// Feeds often tell nonsense about sizes, so the sum is shown only when every one looks like audio.
+    private func volume(_ episodes: [Episode]) -> Text {
+        let sizes = episodes.compactMap(\.size).filter { $0 > 100_000 }
+        guard sizes.count == episodes.count else { return Text("Episodes: \(episodes.count). The server will keep a copy of each too.") }
+        let size = ByteCountFormatter.string(fromByteCount: Int64(sizes.reduce(0, +)), countStyle: .file)
+        return Text("Episodes: \(episodes.count), about \(size). The server will keep a copy of each too.")
+    }
+
+    private func ask(_ text: Text, _ answer: LocalizedStringKey, isDestructive: Bool = false, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            text.font(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Space.l)
+            HStack(spacing: 1) {
+                Button { question = nil } label: { Text("Cancel").font(.label).frame(maxWidth: .infinity, minHeight: 52) }
+                Button { question = nil; action() } label: {
+                    Text(answer).font(.label).foregroundStyle(isDestructive ? Color.alarm : .ink).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 52)
+                }
+            }
+            .buttonStyle(KeyStyle())
+        }
+    }
+
+    private func key(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.label).monospacedDigit().foregroundStyle(.lamp)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, Space.l)
+        }
+        .buttonStyle(KeyStyle(kind: .bare))
+    }
+}
+
 /// Keeps an episode on the iPhone, shows how it goes, and removes it.
 private struct EpisodeDownloadKey: View {
     let song: Song
@@ -101,8 +167,15 @@ private struct EpisodeDownloadKey: View {
                 Button { downloads.retry() } label: { icon("arrow.clockwise", .alarm) }
                     .accessibilityLabel("Not downloaded. Try again")
             } else if downloads.isSingle(song) {
-                Button { downloads.remove(song) } label: { ProgressView().tint(.lamp).frame(width: 60).frame(minHeight: Space.touch) }
-                    .accessibilityLabel("Cancel the download")
+                Button { downloads.remove(song) } label: { 
+                    if let percent = downloads.progress[song.id] {
+                        Text(Double(percent) / 100, format: .percent).font(.digits).foregroundStyle(.lamp).lineLimit(1).minimumScaleFactor(0.6)
+                            .frame(width: 60).frame(minHeight: Space.touch).contentShape(.rect)
+                    } else {
+                        icon("ellipsis", .inkSoft)
+                    }
+                }
+                .accessibilityLabel("Cancel the download")
             } else {
                 Button { downloads.add(song) } label: { icon("arrow.down") }
                     .accessibilityLabel("Download")

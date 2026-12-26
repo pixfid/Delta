@@ -40,6 +40,16 @@ final class DownloadsStore {
         var collections: [DownloadedCollection] = []
         var singles: [Song] = []
         var files: [String: File] = [:]
+        /// Optional, or a list written by an earlier version wouldn't be read, and its files would be deleted.
+        var followed: [String: Followed]?
+    }
+
+    /// A podcast whose new episodes download by themselves.
+    private struct Followed: Codable, Sendable {
+        /// An episode removed from the device must not come back.
+        var seen: Set<String>
+        /// The newest episode at the start: a feed that renames its old ones doesn't bring them all.
+        var since: Date?
     }
 
     private(set) var collections: [DownloadedCollection] = []
@@ -48,6 +58,9 @@ final class DownloadsStore {
     private(set) var files: [String: File] = [:]
     /// Songs the server didn't give; asked for again on request and at the next launch.
     private(set) var failed: Set<String> = []
+    /// Percents of the files on their way, when the size is known.
+    private(set) var progress: [String: Int] = [:]
+    private var followed: [String: Followed] = [:]
 
     @ObservationIgnored private let account: String
     @ObservationIgnored private let repository: any MusicRepository
@@ -60,6 +73,7 @@ final class DownloadsStore {
     @ObservationIgnored private var covering: Task<Void, Never>?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var isClosed = false
+    @ObservationIgnored private var checked: Date?
 
     private var directory: URL { transport.directory }
 
@@ -100,7 +114,7 @@ final class DownloadsStore {
     func podcast(_ id: String) -> PodcastDetail? {
         let episodes = singles.filter { $0.kind == .episode && $0.albumID == id }
         guard let first = episodes.first else { return nil }
-        return PodcastDetail(podcast: Podcast(id: id, title: first.artist ?? "", artworkID: first.artworkID), episodes: episodes.map { Episode(song: $0) })
+        return PodcastDetail(podcast: Podcast(id: id, title: first.artist ?? "", artworkID: first.artworkID), episodes: episodes.map { Episode(song: $0) }, isPartial: true)
     }
 
     func file(for song: Song) -> URL? { files[song.id].map { directory.appending(path: $0.name) } }
@@ -131,8 +145,17 @@ final class DownloadsStore {
         sync()
     }
 
-    func remove(_ song: Song) {
-        singles.removeAll { $0.id == song.id }
+    func add(_ episodes: [Episode]) {
+        let chosen = Set(singles.map(\.id)), new = episodes.map(\.song).filter { !chosen.contains($0.id) }
+        guard !new.isEmpty else { return }
+        singles.insert(contentsOf: new, at: 0)
+        sync()
+    }
+
+    func remove(_ song: Song) { remove([song.id]) }
+
+    func remove(_ ids: Set<String>) {
+        singles.removeAll { ids.contains($0.id) }
         sync()
     }
 
@@ -147,8 +170,54 @@ final class DownloadsStore {
         Task {
             await transport.cancel(ids)
             active.subtract(ids)
+            for id in ids { progress[id] = nil }
             sync()
         }
+    }
+
+    // MARK: New episodes
+
+    var followsPodcasts: Bool { !followed.isEmpty }
+    func follows(_ podcast: Podcast) -> Bool { followed[podcast.id] != nil }
+
+    /// Only episodes that come out from now on; the others are chosen by hand.
+    func follow(_ detail: PodcastDetail) {
+        guard !detail.isPartial else { return }
+        followed[detail.podcast.id] = Followed(seen: Set(detail.episodes.map(\.id)), since: detail.episodes.compactMap(\.published).max())
+        save()
+    }
+
+    func unfollow(_ podcast: Podcast) {
+        followed[podcast.id] = nil
+        save()
+    }
+
+    /// Takes the new episodes of a followed podcast from what the server has just told.
+    func notice(_ detail: PodcastDetail) {
+        guard !detail.isPartial, let known = followed[detail.podcast.id] else { return }
+        let unseen = detail.episodes.filter { !known.seen.contains($0.id) }
+        guard !unseen.isEmpty else { return }
+        followed[detail.podcast.id]?.seen.formUnion(unseen.map(\.id))
+        add(unseen.filter { episode in episode.published.flatMap { date in known.since.map { date >= $0 } } ?? true })
+        save()
+    }
+
+    /// Asks the server about followed podcasts, a few times an hour at most.
+    func checkPodcasts() async {
+        await restore()
+        guard !isClosed, !followed.isEmpty, checked.map({ $0.timeIntervalSinceNow < -900 }) ?? true else { return }
+        checked = .now
+        for id in followed.keys {
+            do {
+                notice(try await repository.podcast(id: id))
+            } catch APIError.notFound {
+                followed[id] = nil // deleted on the server; what is downloaded stays
+                save()
+            } catch {
+                checked = nil
+            }
+        }
+        await saveNow() // in the background there may be no later
     }
 
     // MARK: Files
@@ -161,6 +230,7 @@ final class DownloadsStore {
             collections = manifest.collections
             singles = manifest.singles
             files = manifest.files
+            followed = manifest.followed ?? [:]
         }
         reading = task
         await task.value
@@ -202,6 +272,7 @@ final class DownloadsStore {
         let unwanted = active.subtracting(wanted)
         if !unwanted.isEmpty {
             active.subtract(unwanted)
+            for id in unwanted { progress[id] = nil }
             Task { await transport.cancel(unwanted) }
         }
         failed.formIntersection(wanted)
@@ -232,14 +303,18 @@ final class DownloadsStore {
 
     private func handle(_ event: DownloadTransport.Event) {
         switch event {
+        case .progress(let id, let percent):
+            if active.contains(id) { progress[id] = percent }
         case .finished(let id, let name, let size):
             active.remove(id)
+            progress[id] = nil
             guard !isClosed, songs.contains(where: { $0.id == id }) else { return delete(name) } // changed their mind meanwhile
             failed.remove(id)
             files[id] = File(name: name, size: size)
             save()
         case .failed(let id):
             active.remove(id)
+            progress[id] = nil
             if !isClosed { failed.insert(id) }
         case .caughtUp:
             Task {
@@ -289,7 +364,7 @@ final class DownloadsStore {
         saving?.cancel()
         saving = nil
         guard !isClosed, isAttached else { return }
-        let manifest = Manifest(account: account, collections: collections, singles: singles, files: files)
+        let manifest = Manifest(account: account, collections: collections, singles: singles, files: files, followed: followed)
         var directory = directory
         await Task.detached {
             do {

@@ -9,6 +9,8 @@ final class DownloadTransport: NSObject, Sendable {
     enum Event: Sendable {
         case finished(id: String, file: String, size: Int)
         case failed(id: String)
+        /// Whole percents; nothing comes for a file whose size the server doesn't know yet.
+        case progress(id: String, percent: Int)
         /// Everything that happened while the app was suspended has been told.
         case caughtUp
     }
@@ -24,6 +26,8 @@ final class DownloadTransport: NSObject, Sendable {
     private let configuration: URLSessionConfiguration
     @MainActor private var session: URLSession?
     @MainActor private var handler: ((Event) -> Void)?
+    /// What was told last, by task: the system reports far more often than a percent passes.
+    private let told = OSAllocatedUnfairLock(initialState: [Int: Int]())
 
     init(directory: URL, configuration: URLSessionConfiguration) {
         self.directory = directory
@@ -85,7 +89,16 @@ extension DownloadTransport: URLSessionDownloadDelegate {
         }
     }
 
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0, let id = Self.names(downloadTask)?.id else { return }
+        let percent = Int(min(totalBytesWritten * 100 / totalBytesExpectedToWrite, 100)), key = downloadTask.taskIdentifier
+        guard told.withLock({ $0.updateValue(percent, forKey: key) }) != percent else { return }
+        tell(.progress(id: id, percent: percent))
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+        let key = task.taskIdentifier
+        told.withLock { _ = $0.removeValue(forKey: key) }
         guard let error = error as? URLError, error.code != .cancelled, let id = Self.names(task)?.id else { return }
         Logger.network.notice("download failed: \(error.code.rawValue)")
         tell(.failed(id: id))

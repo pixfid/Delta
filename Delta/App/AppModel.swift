@@ -21,6 +21,12 @@ final class AppModel {
         openLibrary()
     }
 
+    func refreshPodcasts() async {
+        guard let downloads = library?.downloads else { return }
+        await downloads.checkPodcasts()
+        if downloads.followsPodcasts { PodcastRefresh.schedule() }
+    }
+
     /// Called at launch and whenever `sessions.session` changes.
     func openLibrary() {
         let closing = library

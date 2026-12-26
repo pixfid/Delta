@@ -112,12 +112,12 @@ struct PodcastDTO: Decodable, Sendable {
     struct Episode: Decodable, Sendable {
         let id: String, title: String
         let artist: String?, duration: Int?, coverArt: String?, suffix: String?
-        let channelId: String, description: String?, publishDate: String?
+        let channelId: String, description: String?, publishDate: String?, size: Int?
 
         var model: Delta.Episode {
             Delta.Episode(song: Song(id: id, title: title, artist: artist, albumID: channelId, duration: duration ?? 0, artworkID: coverArt,
                                      suffix: suffix, isStarred: false),
-                          about: description, published: publishDate.flatMap { try? Date($0, strategy: .iso8601) })
+                          about: description, published: publishDate.flatMap { try? Date($0, strategy: .iso8601) }, size: size)
         }
     }
     let id: String

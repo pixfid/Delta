@@ -38,6 +38,8 @@ struct ShellView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .inactive { library.playback.setForeground(phase == .active) }
+            if phase == .active { Task { await library.downloads.checkPodcasts() } }
+            if phase == .background, library.downloads.followsPodcasts { PodcastRefresh.schedule() }
         }
     }
 

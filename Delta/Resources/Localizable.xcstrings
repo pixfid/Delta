@@ -656,12 +656,42 @@
         }
       }
     },
+    "Download all episodes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить все выпуски"
+          }
+        }
+      }
+    },
+    "Download new episodes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружать новые выпуски"
+          }
+        }
+      }
+    },
     "Downloaded" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Загружено"
+          }
+        }
+      }
+    },
+    "Downloaded: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружено: %lld из %lld"
           }
         }
       }
@@ -712,6 +742,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выпуски"
+          }
+        }
+      }
+    },
+    "Episodes: %lld, about %@. The server will keep a copy of each too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выпусков: %lld, примерно %@. Сервер тоже сохранит у себя копию каждого."
+          }
+        }
+      }
+    },
+    "Episodes: %lld. The server will keep a copy of each too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выпусков: %lld. Сервер тоже сохранит у себя копию каждого."
           }
         }
       }
@@ -1408,6 +1458,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить все загрузки"
+          }
+        }
+      }
+    },
+    "Remove every downloaded episode of this podcast?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить с iPhone все загруженные выпуски этого подкаста?"
           }
         }
       }

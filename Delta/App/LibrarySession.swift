@@ -46,6 +46,7 @@ final class LibrarySession {
         async let playback: Void = playback.restore()
         _ = await (history, playback)
         await artwork.trim()
+        await downloads.checkPodcasts()
     }
 
     /// - Parameter keepingDownloads: when the server ended the session, not the user.
