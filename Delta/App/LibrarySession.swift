@@ -22,9 +22,9 @@ final class LibrarySession {
         favorites = FavoritesStore(repository: repository)
         history = HistoryStore(store: store)
         playlists = PlaylistsStore(repository: repository)
-        playback = PlaybackController(engine: engine, repository: repository, store: store, history: history) {
+        playback = PlaybackController(engine: engine, repository: repository, store: store, history: history, quality: {
             reachability.isExpensive ? settings.cellularQuality : settings.wifiQuality
-        }
+        }, leveling: { settings.leveling })
         accent = AccentStore(artwork: artwork)
         controls = SystemMediaControls(playback: playback, artwork: artwork)
     }

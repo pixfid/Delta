@@ -29,6 +29,7 @@ private let environment = ProcessInfo.processInfo.environment
         #expect(try await !repository.artists().isEmpty)
         #expect(try await repository.search(String(album.name.prefix(4))).albums.contains { $0.id == album.id })
         _ = try await (repository.genres(), repository.playlists(), repository.favorites(), repository.randomSongs(count: 5))
+        #expect(songs.contains { $0.loudness != nil }, "the server measures loudness after a scan")
         if let cover = album.artworkID { #expect(try await ArtworkCache.decode(repository.artworkData(id: cover, size: 256), size: 256) != nil) }
     }
 
@@ -83,7 +84,8 @@ private let environment = ProcessInfo.processInfo.environment
     private func playAcrossTheSeam(of album: Album, _ repository: SubsonicRepository, _ quality: AudioQuality) async throws {
         let songs = try await repository.album(id: album.id).songs
         let store = LocalStore(directory: temporaryDirectory()), engine = AVPlaybackEngine()
-        let playback = PlaybackController(engine: engine, repository: repository, store: store, history: HistoryStore(store: store), quality: { quality })
+        let playback = PlaybackController(engine: engine, repository: repository, store: store, history: HistoryStore(store: store), quality: { quality },
+                                          leveling: { .track })
         playback.play(songs)
         #expect(await wait { playback.status == .playing && playback.clock.position > 0.5 })
         let end = playback.clock.duration - 2

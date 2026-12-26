@@ -63,6 +63,7 @@ struct SongDTO: Decodable, Sendable {
     let coverArt: String?, suffix: String?, starred: String?
     let bitDepth: Int?, bitRate: Int?, samplingRate: Int?, channelCount: Int?, codec: String?, profile: String?
     let artists: [ArtistLink]?
+    let replayGain: Loudness?
 
     /// `suffix` alone doesn't tell: M4A holds ALAC or AAC, and what no player opens,
     /// WMA as well as APE, is announced as the FLAC it will be sent as.
@@ -82,7 +83,7 @@ struct SongDTO: Decodable, Sendable {
     var model: Song {
         Song(id: id, title: title, artist: artists.several?.names ?? artist, artistID: artistId, album: album, albumID: albumId, track: track,
              disc: discNumber, duration: duration ?? 0, artworkID: coverArt, suffix: suffix, isStarred: starred != nil,
-             isLossless: isLossless, artists: artists.several)
+             isLossless: isLossless, artists: artists.several, loudness: replayGain)
     }
 }
 

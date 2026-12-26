@@ -48,6 +48,7 @@ final class PlaybackController {
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let quality: () -> AudioQuality
+    @ObservationIgnored private let leveling: () -> Leveling
     @ObservationIgnored private let retryDelays: [Duration]
     @ObservationIgnored private let patience: Duration
     @ObservationIgnored private let onAirInterval: Duration
@@ -75,13 +76,14 @@ final class PlaybackController {
     @ObservationIgnored private var lastSavedPosition: Double = 0
 
     init(engine: any PlaybackEngine, repository: any MusicRepository, store: LocalStore, history: HistoryStore,
-         quality: @escaping () -> AudioQuality, retryDelays: [Duration] = [1, 2, 4, 8, 15, 30, 30, 60].map { .seconds($0) },
+         quality: @escaping () -> AudioQuality, leveling: @escaping () -> Leveling = { .off }, retryDelays: [Duration] = [1, 2, 4, 8, 15, 30, 30, 60].map { .seconds($0) },
          patience: Duration = .seconds(6), onAirInterval: Duration = .seconds(10)) {
         self.engine = engine
         self.repository = repository
         self.store = store
         self.history = history
         self.quality = quality
+        self.leveling = leveling
         self.retryDelays = retryDelays
         self.patience = patience
         self.onAirInterval = onAirInterval
@@ -167,7 +169,7 @@ final class PlaybackController {
         let isMP3 = quality.mp3BitRate(fallback: fallback) != nil
         if isMP3 != mp3Streams.contains(item.id) { mp3Streams.formSymmetricDifference([item.id]) }
         return EngineItem(id: item.id, url: repository.streamURL(for: item.song, quality: quality, fallback: fallback),
-                          isLive: item.song.kind == .station)
+                          isLive: item.song.kind == .station, volume: leveling().volume(for: item.song.loudness))
     }
 
     // MARK: Transport
@@ -294,6 +296,13 @@ final class PlaybackController {
 
     /// Plays on with another quality from the next song; the current one isn't interrupted.
     func qualityChanged() { syncNext() }
+
+    /// Heard at once, unlike another quality.
+    func levelingChanged() {
+        guard isLoaded, let current else { return }
+        engine.setVolume(leveling().volume(for: current.song.loudness))
+        syncNext()
+    }
 
     // MARK: Engine events
 

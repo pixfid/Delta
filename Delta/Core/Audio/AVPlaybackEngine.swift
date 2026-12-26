@@ -10,6 +10,7 @@ final class AVPlaybackEngine: PlaybackEngine {
         let source: EngineItem
         let item: AVPlayerItem
         let observations: [NSKeyValueObservation]
+        let amplifier: Amplifier
     }
 
     var onEvent: ((EngineEvent) -> Void)?
@@ -67,6 +68,7 @@ final class AVPlaybackEngine: PlaybackEngine {
         guard player.canInsert(loaded.item, after: current.item) else { return }
         next = loaded
         player.insert(loaded.item, after: current.item)
+        Task { await level(loaded) }
     }
 
     func play() {
@@ -100,6 +102,12 @@ final class AVPlaybackEngine: PlaybackEngine {
         }
     }
 
+    func setVolume(_ volume: Float) {
+        guard let current else { return }
+        current.amplifier.volume = volume
+        Task { await level(current) }
+    }
+
     func stop() {
         wantsPlay = false
         current = nil
@@ -125,9 +133,17 @@ final class AVPlaybackEngine: PlaybackEngine {
         // answer, most of all when it has just been restarted.
         Task {
             await Self.activateSession()
+            if let current { await level(current) } // before the first sound
             guard wantsPlay, startPosition == nil, current != nil else { return }
             player.play()
         }
+    }
+
+    /// Songs that play as they are do without a mix.
+    private func level(_ loaded: Loaded) async {
+        guard loaded.amplifier.volume != 1, loaded.item.audioMix == nil,
+              let track = try? await loaded.item.asset.loadTracks(withMediaType: .audio).first, loaded.item.audioMix == nil else { return }
+        loaded.item.audioMix = loaded.amplifier.mix(for: track)
     }
 
     private nonisolated static func activateSession() async {
@@ -159,7 +175,7 @@ final class AVPlaybackEngine: PlaybackEngine {
             let failure = (item.error as NSError?).map(Self.classify)
             Task { @MainActor in self?.itemStatusChanged(ObjectIdentifier(item), status, failure) }
         }
-        return Loaded(id: id, source: source, item: item, observations: [status])
+        return Loaded(id: id, source: source, item: item, observations: [status], amplifier: Amplifier(volume: source.volume))
     }
 
     private func itemStatusChanged(_ identity: ObjectIdentifier, _ status: AVPlayerItem.Status, _ failure: EngineFailure?) {

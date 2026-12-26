@@ -21,12 +21,40 @@ struct Song: Identifiable, Hashable, Codable, Sendable {
     var bitRate: Int?
     /// Everyone named in the tag, when there are several.
     var artists: [ArtistLink]?
+    var loudness: Loudness?
 
     /// Stations and episodes play through the same queue but aren't in the library:
     /// no favourites, history, play counts or conversion.
     enum Kind { case music, station, episode }
     /// The server marks them in the id, which saved queues keep as well.
     var kind: Kind { id.hasPrefix("ir-") ? .station : id.hasPrefix("pe-") ? .episode : .music }
+}
+
+/// ReplayGain: how far a song is from the common loudness, in decibels, and its highest sample (1 is full scale).
+struct Loudness: Hashable, Codable, Sendable {
+    var trackGain: Double?
+    var albumGain: Double?
+    var trackPeak: Double?
+    var albumPeak: Double?
+}
+
+enum Leveling: String, CaseIterable, Identifiable, Sendable {
+    /// `album` keeps the quiet songs of an album quieter than its loud ones.
+    case off, track, album
+    var id: String { rawValue }
+
+    /// What the samples are multiplied by. A quiet song is raised only as far as its peak allows.
+    func volume(for loudness: Loudness?) -> Float {
+        guard self != .off, let loudness else { return 1 }
+        let track = (loudness.trackGain, loudness.trackPeak), album = (loudness.albumGain, loudness.albumPeak)
+        let (preferred, other) = self == .album ? (album, track) : (track, album)
+        let (gain, peak) = preferred.0 == nil ? other : preferred
+        guard let gain, gain.isFinite else { return 1 }
+        let wanted = pow(10, gain / 20)
+        // Without a peak nobody knows how much room is left.
+        let room = peak.map { $0 > 0 ? 1 / $0 : .infinity } ?? 1
+        return Float(wanted > 1 ? max(1, min(wanted, room)) : wanted)
+    }
 }
 
 struct Station: Identifiable, Hashable, Sendable {

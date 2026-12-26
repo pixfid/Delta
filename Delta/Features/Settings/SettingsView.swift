@@ -32,6 +32,15 @@ struct SettingsView: View {
                     } header: { Text("Sound quality") } footer: {
                         Text("Applies from the next song. The server converts to MP3, so the first song may start a little later.")
                     }
+                    SwiftUI.Section {
+                        Picker("Volume leveling", selection: $settings.leveling) {
+                            Text("Off").tag(Leveling.off)
+                            Text("By song").tag(Leveling.track)
+                            Text("By album").tag(Leveling.album)
+                        }
+                    } footer: {
+                        Text("Songs play equally loud (ReplayGain). “By album” keeps the difference between the songs of an album.")
+                    }
                     SwiftUI.Section("Covers on this iPhone") {
                         LabeledContent("Used") {
                             Text(cacheSize.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "…")
@@ -63,6 +72,7 @@ struct SettingsView: View {
         .onChange(of: settings.artworkLimit) { _, limit in
             Task { await library.artwork.setDiskLimit(limit << 20); await measure() }
         }
+        .onChange(of: settings.leveling) { library.playback.levelingChanged() }
         .onChange(of: [settings.wifiQuality, settings.cellularQuality]) { library.playback.qualityChanged() }
     }
 

@@ -48,6 +48,7 @@ func temporaryDirectory() -> URL { .temporaryDirectory.appending(path: UUID().uu
     func play() { isPlaying = true }
     func pause() { isPlaying = false }
     func seek(to position: Double) { seeks.append(position) }
+    func setVolume(_ volume: Float) { item?.volume = volume }
     func stop() { item = nil; next = nil; isPlaying = false }
     func setTimeInterval(_ seconds: Double) {}
 

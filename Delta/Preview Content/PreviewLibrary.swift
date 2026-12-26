@@ -59,6 +59,7 @@ private final class PreviewEngine: PlaybackEngine {
     func play() { onEvent?(.status(.playing)) }
     func pause() { onEvent?(.status(.paused)) }
     func seek(to position: Double) { currentTime = position; onEvent?(.time(position)) }
+    func setVolume(_ volume: Float) {}
     func stop() {}
     func setTimeInterval(_ seconds: Double) {}
 }

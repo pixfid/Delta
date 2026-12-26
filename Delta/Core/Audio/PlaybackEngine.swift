@@ -5,6 +5,8 @@ struct EngineItem: Equatable, Sendable {
     let url: URL
     /// A broadcast: no length, no seeking, and nothing to buffer far ahead.
     var isLive = false
+    /// What its samples are multiplied by; may be above 1.
+    var volume: Float = 1
 }
 
 enum EngineFailure: Equatable, Sendable {
@@ -45,6 +47,8 @@ protocol PlaybackEngine: AnyObject {
     func play()
     func pause()
     func seek(to position: Double)
+    /// Changes the current item while it plays.
+    func setVolume(_ volume: Float)
     func stop()
     /// How often `time` arrives, in seconds.
     func setTimeInterval(_ seconds: Double)
