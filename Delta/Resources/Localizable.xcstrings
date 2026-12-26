@@ -336,6 +336,16 @@
         }
       }
     },
+    "App icon" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Иконка приложения"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "ru" : {
@@ -726,6 +736,16 @@
         }
       }
     },
+    "Duo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дуэт"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "ru" : {
@@ -762,6 +782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выпусков: %lld. Сервер тоже сохранит у себя копию каждого."
+          }
+        }
+      }
+    },
+    "Facets" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Грани"
           }
         }
       }
@@ -1242,6 +1272,16 @@
         }
       }
     },
+    "Outline" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контур"
+          }
+        }
+      }
+    },
     "Over cellular" : {
       "localizations" : {
         "ru" : {
@@ -1518,6 +1558,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить"
+          }
+        }
+      }
+    },
+    "Scale" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шкала"
           }
         }
       }
@@ -1952,6 +2002,16 @@
         }
       }
     },
+    "Twist" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виток"
+          }
+        }
+      }
+    },
     "Up next" : {
       "localizations" : {
         "ru" : {
@@ -1998,6 +2058,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выравнивание громкости"
+          }
+        }
+      }
+    },
+    "Waves" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Волны"
           }
         }
       }

@@ -62,6 +62,7 @@
 		8A8D40F842B5EDC37BBCCA4F /* Time.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A374CF6A97F40B7DD19A57 /* Time.swift */; };
 		8C8206BA223CF74BBBD957A2 /* BroadcastsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE300039B5E73A5DBA8CBE3F /* BroadcastsStore.swift */; };
 		8CBDE74B3EA8EF1F326F5567 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D1070612AEEFD442A80BA1 /* Router.swift */; };
+		90B03D47187A0663C17FA482 /* AppIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF038D8E4C72A97AFF0A2D0 /* AppIconView.swift */; };
 		92B608CEA739261D1F237D14 /* SystemMediaControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC2BD3C7E21874FBB0AEE14 /* SystemMediaControls.swift */; };
 		933AD111C428409A5567796A /* PlaylistEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522A143A0A19EB8387C3A49E /* PlaylistEditing.swift */; };
 		9368EFD7AD8199BF041194A4 /* FrameTicks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9B0D42C21BCE86E0BFB660 /* FrameTicks.swift */; };
@@ -71,6 +72,7 @@
 		96E9C419F79B9C25CAF29D99 /* CacheAndDesignTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D54FD967704DB746758AE6 /* CacheAndDesignTests.swift */; };
 		9886A29158CDB10D1FF8E059 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887F4A2D559346A37CC01602 /* LocalStore.swift */; };
 		9CA31109583BA922E8990A49 /* BroadcastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87BFD825D0303D39BBC46FC0 /* BroadcastTests.swift */; };
+		9D55A19F96FC47E0DCDF2886 /* AppIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCA64D0BECB41FF1A2A08887 /* AppIconTests.swift */; };
 		A4C05D94042BBCD3E8CAC4A5 /* QueueManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F94D573B1FFDA80B1AA349 /* QueueManagerTests.swift */; };
 		A4E29C7FCA0936706E066F3B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FC2F23BCA1CF07176454A547 /* InfoPlist.xcstrings */; };
 		ACD66F0BCDC76D43AE9B8F2B /* LibraryPagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F492B6FA5DE77CE40D601CF3 /* LibraryPagesTests.swift */; };
@@ -173,6 +175,7 @@
 		AEEBCAB31FB1BD57FA477983 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		B0038ED65FA639560D981A02 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = DeltaTests/Fixtures; sourceTree = SOURCE_ROOT; };
 		B8F94D573B1FFDA80B1AA349 /* QueueManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueManagerTests.swift; sourceTree = "<group>"; };
+		BCA64D0BECB41FF1A2A08887 /* AppIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconTests.swift; sourceTree = "<group>"; };
 		BD63D056625F9CF46FB080F2 /* ConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionView.swift; sourceTree = "<group>"; };
 		BE6568B4A48474B0CC7C7CB7 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		BFA8D98BA02EE7B8AA32CE4D /* PlaybackController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackController.swift; sourceTree = "<group>"; };
@@ -185,6 +188,7 @@
 		D44D921BDE030201ADBF8E66 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		DA12CE32A324978319A84C30 /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
 		DBCF8D1121FB2F13DF8CF847 /* LibrarySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySession.swift; sourceTree = "<group>"; };
+		DBF038D8E4C72A97AFF0A2D0 /* AppIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconView.swift; sourceTree = "<group>"; };
 		DD3D5792AFAF2B44E718515E /* DTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTO.swift; sourceTree = "<group>"; };
 		DDFC754A6B215BADCC806C46 /* PlaylistsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistsStore.swift; sourceTree = "<group>"; };
 		E0BA91EC757AB61F1834C24C /* ArtworkCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkCache.swift; sourceTree = "<group>"; };
@@ -373,6 +377,7 @@
 		66058A664B54D68578C35497 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				DBF038D8E4C72A97AFF0A2D0 /* AppIconView.swift */,
 				8F5C4AAD826C7AC892782FE7 /* SettingsView.swift */,
 			);
 			path = Settings;
@@ -462,6 +467,7 @@
 		A2819A9C15E18E1AA3061238 /* DeltaTests */ = {
 			isa = PBXGroup;
 			children = (
+				BCA64D0BECB41FF1A2A08887 /* AppIconTests.swift */,
 				3CF2E1559E207B38E3442570 /* AudioSessionTests.swift */,
 				87BFD825D0303D39BBC46FC0 /* BroadcastTests.swift */,
 				32D54FD967704DB746758AE6 /* CacheAndDesignTests.swift */,
@@ -665,6 +671,7 @@
 				38CEC472862E4E408F752305 /* AccentStore.swift in Sources */,
 				184A7C89F11D7CFB5F253F91 /* AlbumView.swift in Sources */,
 				4E67F17417DD11EF787776C4 /* Amplifier.swift in Sources */,
+				90B03D47187A0663C17FA482 /* AppIconView.swift in Sources */,
 				D0D64A5C8BD82F740AFE1AC9 /* AppModel.swift in Sources */,
 				EE2B2606EFC23AC0AB4FB760 /* ArtistView.swift in Sources */,
 				2A0D1534B3CA63F2A8785894 /* Artwork.swift in Sources */,
@@ -733,6 +740,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9D55A19F96FC47E0DCDF2886 /* AppIconTests.swift in Sources */,
 				1C74675CD3CAFB74D69693CF /* AudioSessionTests.swift in Sources */,
 				9CA31109583BA922E8990A49 /* BroadcastTests.swift in Sources */,
 				96E9C419F79B9C25CAF29D99 /* CacheAndDesignTests.swift in Sources */,
@@ -764,6 +772,7 @@
 		2506E3F5DCAAEE7CBA9E646E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "IconWaves IconFacets IconTwist IconDuo IconOutline";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Lamp;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -782,6 +791,7 @@
 		2AF6476B175D11F15D91EDCB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "IconWaves IconFacets IconTwist IconDuo IconOutline";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Lamp;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
