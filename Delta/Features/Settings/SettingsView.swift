@@ -23,7 +23,6 @@ struct SettingsView: View {
                             Text("Light").tag(Appearance.light)
                             Text("Dark").tag(Appearance.dark)
                         }
-                        NavigationLink("App icon") { AppIconView() }
                     }
                     SwiftUI.Section("Library") {
                         NavigationLink("Library sections") { LibrarySectionsView() }
