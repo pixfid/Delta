@@ -74,6 +74,23 @@ private let environment = ProcessInfo.processInfo.environment
         await #expect(throws: APIError.notFound) { try await repository.playlist(id: playlist.id) }
     }
 
+    /// DELTA_FEED: an RSS feed the server can reach.
+    @Test(.enabled(if: environment["DELTA_FEED"] != nil)) func stationsAndPodcastsComeAndGo() async throws {
+        let repository = try await repository(), store = BroadcastsStore(repository: repository)
+        await store.checkRights()
+        #expect(store.mayEdit)
+        #expect(await store.addStation("http://127.0.0.1:9/live", name: "Delta test"))
+        let station = try #require(try await repository.stations().first { $0.name == "Delta test" })
+        #expect(await store.delete(station))
+        #expect(try await !repository.stations().contains { $0.id == station.id })
+        #expect(await store.subscribe(environment["DELTA_FEED"]!))
+        #expect(await !store.subscribe(environment["DELTA_FEED"]!))
+        #expect(store.notice == PodcastRefused.known.localizedDescription)
+        let podcast = try #require(try await repository.podcasts().first)
+        #expect(try await !repository.podcast(id: podcast.id).episodes.isEmpty)
+        #expect(await store.delete(podcast))
+    }
+
     /// Every format as a file on the device, joined to the next one like a stream.
     @Test func downloadsPlayWithoutTheServer() async throws {
         let repository = try await repository(), directory = temporaryDirectory()

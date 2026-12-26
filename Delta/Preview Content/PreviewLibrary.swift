@@ -116,6 +116,11 @@ struct PreviewRepository: MusicRepository {
         }))
     }
     private static let podcast = Podcast(id: "pc-0", title: "Tide Notes", about: "A weekly talk about the sea.", artworkID: "cover2")
+    func isAdministrator() async throws -> Bool { true }
+    func addStation(url: String, name: String?) async throws { try answer(()) }
+    func deleteStation(id: String) async throws { try answer(()) }
+    func addPodcast(url: String) async throws { try answer(()) }
+    func deletePodcast(id: String) async throws { try answer(()) }
     func search(_ query: String) async throws -> Catalog { try answer(catalog) }
     func setFavorite(_ starred: Bool, id: String, kind: FavoriteKind) async throws {}
     func reportNowPlaying(songID: String) async throws {}

@@ -151,6 +151,11 @@ struct ArtistsPayload: Decodable, Sendable {
     let artists: List?
 }
 
+struct UserPayload: Decodable, Sendable {
+    struct User: Decodable, Sendable { let adminRole: Bool? }
+    let user: User
+}
+
 struct TokenInfoPayload: Decodable, Sendable {
     struct Info: Decodable, Sendable { let username: String }
     let tokenInfo: Info

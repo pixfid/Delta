@@ -23,6 +23,13 @@ protocol MusicRepository: Sendable {
     func onAir(stationID: String) async throws -> String?
     func podcasts() async throws -> [Podcast]
     func podcast(id: String) async throws -> PodcastDetail
+    /// Whether this user may change what all users of the server share.
+    func isAdministrator() async throws -> Bool
+    /// - Parameter name: nil takes the one the station tells about itself.
+    func addStation(url: String, name: String?) async throws
+    func deleteStation(id: String) async throws
+    func addPodcast(url: String) async throws
+    func deletePodcast(id: String) async throws
     func search(_ query: String) async throws -> Catalog
 
     func setFavorite(_ starred: Bool, id: String, kind: FavoriteKind) async throws

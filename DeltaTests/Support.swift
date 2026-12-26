@@ -72,6 +72,8 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     private var _edits: [PlaylistEdit] = []
     var playlistSongs: [Song]? { get { lock.withLock { _playlistSongs } } set { lock.withLock { _playlistSongs = newValue } } }
     var edits: [PlaylistEdit] { get { lock.withLock { _edits } } set { lock.withLock { _edits = newValue } } }
+    private var _added: [[String]] = []
+    var added: [[String]] { lock.withLock { _added } }
     var played: [String] { lock.withLock { _played } }
     var online: Bool { get { lock.withLock { _online } } set { lock.withLock { _online = newValue } } }
     var saved: SavedQueue? { get { lock.withLock { _saved } } set { lock.withLock { _saved = newValue } } }
@@ -111,6 +113,11 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     func onAir(stationID: String) async throws -> String? { onAirTitle }
     func podcasts() async throws -> [Podcast] { [] }
     func podcast(id: String) async throws -> PodcastDetail { throw APIError.notFound }
+    func isAdministrator() async throws -> Bool { true }
+    func addStation(url: String, name: String?) async throws { lock.withLock { _added.append([url, name].compactMap(\.self)) } }
+    func deleteStation(id: String) async throws {}
+    func addPodcast(url: String) async throws { throw APIError.server(code: 0, message: url.hasSuffix("known") ? "already subscribed" : "the feed could not be read") }
+    func deletePodcast(id: String) async throws {}
     func search(_ query: String) async throws -> Catalog { Catalog() }
     func setFavorite(_ starred: Bool, id: String, kind: FavoriteKind) async throws { if favoriteFails { throw APIError.offline } }
     func reportNowPlaying(songID: String) async throws {}

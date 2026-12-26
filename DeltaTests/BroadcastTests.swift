@@ -228,3 +228,26 @@ struct BroadcastDecodingTests {
         #expect(try Envelope<PodcastsPayload>.decode(fixture("podcasts")).podcasts?.channel?.isEmpty == true)
     }
 }
+
+@MainActor struct BroadcastsStoreTests {
+    let repository = FakeRepository()
+
+    @Test func aStationIsAddedByItsAddressAlone() async {
+        let store = BroadcastsStore(repository: repository)
+        #expect(await store.addStation(" radio.example.com/live ", name: " "))
+        #expect(await store.addStation("http://10.0.0.2:8000/a", name: "Home"))
+        #expect(repository.added == [["https://radio.example.com/live"], ["http://10.0.0.2:8000/a", "Home"]])
+        #expect(store.revision == 2)
+        #expect(await !store.addStation("ftp://host/a", name: ""))
+        #expect(store.hasFailed && repository.added.count == 2)
+    }
+
+    @Test func aRefusedPodcastSaysWhy() async {
+        let store = BroadcastsStore(repository: repository)
+        #expect(await !store.subscribe("https://example.com/known"))
+        #expect(store.notice == PodcastRefused.known.localizedDescription)
+        #expect(await !store.subscribe("https://example.com/site"))
+        #expect(store.notice == PodcastRefused.unreadable.localizedDescription)
+        #expect(store.revision == 0)
+    }
+}

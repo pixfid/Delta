@@ -106,6 +106,22 @@ struct SubsonicRepository: MusicRepository {
         return PodcastDetail(podcast: channel.model, episodes: channel.episode?.map(\.model) ?? [])
     }
 
+    func isAdministrator() async throws -> Bool {
+        let payload: UserPayload = try await client.call("getUser", [.init("username", client.session.username)])
+        return payload.user.adminRole == true
+    }
+
+    // The server opens the stream or the feed before it answers.
+    func addStation(url: String, name: String?) async throws {
+        try await client.perform("createInternetRadioStation", [.init("streamUrl", url)] + (name.map { [.init("name", $0)] } ?? []), retries: false, timeout: 60)
+    }
+
+    func deleteStation(id: String) async throws { try await client.perform("deleteInternetRadioStation", [.init("id", id)], retries: false) }
+
+    func addPodcast(url: String) async throws { try await client.perform("createPodcastChannel", [.init("url", url)], retries: false, timeout: 60) }
+
+    func deletePodcast(id: String) async throws { try await client.perform("deletePodcastChannel", [.init("id", id)], retries: false) }
+
     func search(_ query: String) async throws -> Catalog {
         let payload: SearchPayload = try await client.call("search3", [
             .init("query", query), .init("artistCount", 12), .init("albumCount", 24), .init("songCount", 60),

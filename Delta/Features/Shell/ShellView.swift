@@ -88,11 +88,11 @@ struct NoticeBar: View {
     @Environment(LibrarySession.self) private var library
 
     var body: some View {
-        if let text = library.playback.problem ?? library.favorites.failure ?? library.playlists.notice {
+        if let text = library.playback.problem ?? library.favorites.failure ?? changes?.notice {
             Button(action: dismiss) {
                 Text(text)
                     .font(.detail)
-                    .foregroundStyle(text == library.playlists.notice && !library.playlists.hasFailed ? Color.ink : .alarm)
+                    .foregroundStyle(text == changes?.notice && changes?.hasFailed == false ? Color.ink : .alarm)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: Space.touch, alignment: .leading)
                     .padding(.horizontal, Space.l)
@@ -110,7 +110,10 @@ struct NoticeBar: View {
         library.playback.dismissProblem()
         library.favorites.dismissFailure()
         library.playlists.dismissNotice()
+        library.broadcasts.dismissNotice()
     }
+
+    private var changes: ServerChanges? { [library.playlists, library.broadcasts].first { $0.notice != nil } }
 }
 
 #if DEBUG

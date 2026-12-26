@@ -17,15 +17,16 @@ final class APIClient: Sendable {
     }
 
     func call<Payload: Decodable & Sendable>(
-        _ method: String, _ parameters: [URLQueryItem] = [], as type: Payload.Type = Payload.self, retries: Bool = true
+        _ method: String, _ parameters: [URLQueryItem] = [], as type: Payload.Type = Payload.self, retries: Bool = true,
+        timeout: TimeInterval? = nil
     ) async throws -> Payload {
-        let data = try await body(method, parameters, retries: retries)
+        let data = try await body(method, parameters, retries: retries, timeout: timeout)
         return try unwrap(data)
     }
 
     /// Runs a method whose answer carries nothing but its status.
-    func perform(_ method: String, _ parameters: [URLQueryItem] = [], retries: Bool = true) async throws {
-        let _: EmptyPayload = try await call(method, parameters, retries: retries)
+    func perform(_ method: String, _ parameters: [URLQueryItem] = [], retries: Bool = true, timeout: TimeInterval? = nil) async throws {
+        let _: EmptyPayload = try await call(method, parameters, retries: retries, timeout: timeout)
     }
 
     /// Fetches binary content; an API error comes back as JSON with HTTP 200.
@@ -67,9 +68,10 @@ final class APIClient: Sendable {
         return credentials + [.init(name: "v", value: "1.16.1"), .init(name: "c", value: "Delta"), .init(name: "f", value: "json")]
     }
 
-    private func body(_ method: String, _ parameters: [URLQueryItem], retries: Bool) async throws -> Data {
+    private func body(_ method: String, _ parameters: [URLQueryItem], retries: Bool, timeout: TimeInterval? = nil) async throws -> Data {
         var request = URLRequest(url: Self.endpoint(method, base: session.baseURL))
         request.httpMethod = "POST"
+        if let timeout { request.timeoutInterval = timeout }
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data(Self.form(parameters + authentication).utf8)
         do {

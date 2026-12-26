@@ -10,6 +10,7 @@ final class LibrarySession {
     let favorites: FavoritesStore
     let history: HistoryStore
     let playlists: PlaylistsStore
+    let broadcasts: BroadcastsStore
     let downloads: DownloadsStore
     let playback: PlaybackController
     let accent: AccentStore
@@ -29,6 +30,7 @@ final class LibrarySession {
         favorites = FavoritesStore(repository: repository)
         history = HistoryStore(store: store)
         playlists = PlaylistsStore(repository: repository)
+        broadcasts = BroadcastsStore(repository: repository)
         playback = PlaybackController(engine: engine, repository: repository, store: store, history: history, quality: {
             reachability.isExpensive ? settings.cellularQuality : settings.wifiQuality
         }, leveling: { settings.leveling }, localFile: { downloads.file(for: $0) })
