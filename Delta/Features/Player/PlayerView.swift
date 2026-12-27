@@ -30,6 +30,8 @@ struct PlayerView: View {
                 covers(item, shift: -below)
                     .frame(maxWidth: .infinity, minHeight: 90, maxHeight: width)
                     .layoutPriority(-1)
+                    .contentShape(.contextMenuPreview, Rectangle())
+                    .contextMenu { menu(song) }
                 Group {
                     Spacer(minLength: Space.m)
                     names(song)
@@ -125,6 +127,7 @@ struct PlayerView: View {
                     Text(song.title).font(.heading).foregroundStyle(.ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
                 }
                 .accessibilityHint(song.albumID == nil ? Text(verbatim: "") : song.kind == .episode ? Text("Opens the podcast") : Text("Opens the album"))
+                .accessibilityActions { menu(song) } // VoiceOver doesn't stop at the cover
                 ArtistNames(name: library.playback.byline ?? "", id: song.artistID, artists: song.artists, color: .inkSoft)
                     .font(.row).lineLimit(song.artists == nil && song.kind != .station ? 1 : 2).frame(minHeight: 30, alignment: .top)
             }
@@ -134,6 +137,11 @@ struct PlayerView: View {
         }
         .padding(.leading, Space.l)
         .padding(.trailing, Space.s)
+    }
+
+    /// Stations and episodes aren't in the library: no menu for them.
+    @ViewBuilder private func menu(_ song: Song) -> some View {
+        if song.kind == .music { SongKeepingMenu(song: song) }
     }
 
     private var transport: some View {

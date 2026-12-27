@@ -112,6 +112,19 @@ struct SongMenu: View {
         Button(isStarred ? "Remove from favorites" : "Add to favorites", systemImage: isStarred ? "star.slash" : "star") {
             library.favorites.toggle(song.id, kind: .song, loaded: song.isStarred)
         }
+        SongKeepingMenu(song: song)
+        if let id = song.albumID { Button("Go to album", systemImage: "square.stack") { router.open(.album(id)) } }
+        GoToArtist(id: song.artistID, artists: song.artists)
+    }
+}
+
+/// The part of the menu the player shows as well: the rest is on its screen already.
+struct SongKeepingMenu: View {
+    let song: Song
+    @Environment(LibrarySession.self) private var library
+    @Environment(Router.self) private var router
+
+    var body: some View {
         Button("Add to playlist…", systemImage: "music.note.list") { router.songForPlaylist = song }
         if library.downloads.isSingle(song) {
             Button(library.downloads.active.contains(song.id) ? "Cancel the download" : "Remove from iPhone", systemImage: "trash") { library.downloads.remove(song) }
@@ -119,8 +132,6 @@ struct SongMenu: View {
             Button("Download", systemImage: "arrow.down") { library.downloads.add(song) }
         }
         Button("Share the file", systemImage: "square.and.arrow.up") { library.share(song) }
-        if let id = song.albumID { Button("Go to album", systemImage: "square.stack") { router.open(.album(id)) } }
-        GoToArtist(id: song.artistID, artists: song.artists)
     }
 }
 
