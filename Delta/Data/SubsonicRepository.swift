@@ -178,6 +178,8 @@ struct SubsonicRepository: MusicRepository {
         }
         return client.url("stream", parameters)
     }
+
+    func downloadURL(for song: Song) -> URL { client.url("download", [.init("id", song.id)]) }
 }
 
 private extension URLQueryItem {

@@ -12,6 +12,7 @@ struct ShellView: View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 sections
+                SharingBar()
                 NoticeBar()
                 Deck()
             }

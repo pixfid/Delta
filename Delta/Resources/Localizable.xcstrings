@@ -246,6 +246,36 @@
         }
       }
     },
+    "Share the file" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться файлом"
+          }
+        }
+      }
+    },
+    "Preparing the file: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовлю файл: %@"
+          }
+        }
+      }
+    },
+    "Cancels sharing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменяет отправку файла"
+          }
+        }
+      }
+    },
     "Add to queue" : {
       "localizations" : {
         "ru" : {

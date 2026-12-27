@@ -131,6 +131,7 @@ final class FakeRepository: MusicRepository, @unchecked Sendable {
     func saveQueue(songIDs: [String], currentID: String?, position: Double) async throws {}
     func savedQueue() async throws -> SavedQueue? { saved }
     func artworkData(id: String, size: Int) async throws -> Data { throw APIError.notFound }
+    func downloadURL(for song: Song) -> URL { URL(string: "http://share.test/\(song.id)")! }
     func streamURL(for song: Song, quality: AudioQuality, fallback: StreamFallback?) -> URL {
         URL(string: "http://test/\(song.id)?\(fallback == .flac || fallback == nil && song.suffix == "ogg" ? "flac" : fallback == .mp3 ? "mp3" : quality.rawValue)")!
     }

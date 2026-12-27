@@ -118,6 +118,7 @@ struct SongMenu: View {
         } else if !library.downloads.contains(song) {
             Button("Download", systemImage: "arrow.down") { library.downloads.add(song) }
         }
+        Button("Share the file", systemImage: "square.and.arrow.up") { library.share(song) }
         if let id = song.albumID { Button("Go to album", systemImage: "square.stack") { router.open(.album(id)) } }
         GoToArtist(id: song.artistID, artists: song.artists)
     }

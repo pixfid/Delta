@@ -140,5 +140,6 @@ struct PreviewRepository: MusicRepository {
         }
     }
     func streamURL(for song: Song, quality: AudioQuality, fallback: StreamFallback?) -> URL { URL(string: "http://preview.invalid/\(song.id)")! }
+    func downloadURL(for song: Song) -> URL { URL(string: "http://preview.invalid/\(song.id)")! }
 }
 #endif

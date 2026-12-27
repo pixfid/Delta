@@ -46,7 +46,12 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { GeometryReader { proxy in Color.clear.onChange(of: proxy.size.width, initial: true) { width = $1 } } }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .safeAreaInset(edge: .bottom, spacing: 0) { NoticeBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                SharingBar()
+                NoticeBar()
+            }
+        }
         // Moves as one piece: otherwise the names part from the rest. The background
         // stays outside: a group doesn't reach under the status bar.
         .geometryGroup()

@@ -40,4 +40,6 @@ protocol MusicRepository: Sendable {
 
     func artworkData(id: String, size: Int) async throws -> Data
     func streamURL(for song: Song, quality: AudioQuality, fallback: StreamFallback?) -> URL
+    /// The original file; a song that is a part of a larger file comes cut out.
+    func downloadURL(for song: Song) -> URL
 }

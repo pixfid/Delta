@@ -12,6 +12,7 @@ final class LibrarySession {
     let playlists: PlaylistsStore
     let broadcasts: BroadcastsStore
     let downloads: DownloadsStore
+    let sharing: FileSharing
     let playback: PlaybackController
     let accent: AccentStore
     @ObservationIgnored private let store: LocalStore
@@ -27,6 +28,7 @@ final class LibrarySession {
         }
         let downloads = DownloadsStore(account: account, repository: repository, settings: settings, transport: transport)
         self.downloads = downloads
+        sharing = FileSharing(repository: repository) { downloads.file(for: $0) }
         favorites = FavoritesStore(repository: repository)
         history = HistoryStore(store: store)
         playlists = PlaylistsStore(repository: repository)
@@ -46,6 +48,7 @@ final class LibrarySession {
         async let playback: Void = playback.restore()
         _ = await (history, playback)
         await artwork.trim()
+        if sharing.song == nil { sharing.removeFiles() } // left from the last time
         await downloads.checkPodcasts()
     }
 
@@ -53,6 +56,8 @@ final class LibrarySession {
     func close(keepingDownloads: Bool) async {
         playback.reset()
         controls.disconnect()
+        sharing.cancel()
+        sharing.removeFiles()
         await downloads.close(keepingFiles: keepingDownloads)
         await store.removeAll()
         await artwork.clear()
