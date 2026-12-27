@@ -86,14 +86,28 @@ import Testing
     @Test func aStationShowsItsFormat() {
         playback.play([Station(id: "1", name: "A", bitRate: 128).song, Station(id: "2", name: "B").song])
         engine.send(.status(.playing))
-        engine.send(.codec("MP3"))
+        engine.send(.format(codec: "MP3", bitRate: nil))
         #expect(playback.streamFormat == "MP3 · " + String(localized: "\(128) kbps"))
         playback.next()
         #expect(playback.streamFormat == nil, "the next station's own format isn't known yet")
-        engine.send(.codec("FLAC"))
+        engine.send(.format(codec: "FLAC", bitRate: nil))
         #expect(playback.streamFormat == "FLAC", "a station may keep its bit rate to itself")
         playback.play([song("m")])
         #expect(playback.streamFormat == nil)
+    }
+
+    @Test func anEpisodeShowsItsFormatFirstByTheFeedThenByTheFile() throws {
+        func episode(_ size: Int) throws -> Song {
+            try JSONDecoder().decode(PodcastDTO.Episode.self, from: Data(#"{"id":"pe-1","title":"E","duration":1000,"suffix":"mp3","channelId":"pc-1","size":\#(size)}"#.utf8)).model.song
+        }
+        let kbps = { (rate: Int) in "MP3 · " + String(localized: "\(rate) kbps") }
+        #expect(try episode(16_200_000).format() == kbps(128), "the cover inside the file isn't sound")
+        #expect(try episode(13_000_000).format() == kbps(104), "a variable rate stays as it is")
+        #expect(try episode(1234).format() == "MP3", "a feed's nonsense isn't shown")
+        playback.play([try episode(1234)])
+        #expect(playback.streamFormat == "MP3")
+        engine.send(.format(codec: "AAC", bitRate: 64))
+        #expect(playback.streamFormat == "AAC · " + String(localized: "\(64) kbps"))
     }
 
     @Test func aPausedStationResumesLive() {

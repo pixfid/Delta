@@ -58,15 +58,17 @@ final class DownloadsStore {
     private(set) var files: [String: File] = [:]
     /// Songs the server didn't give; asked for again on request and at the next launch.
     private(set) var failed: Set<String> = []
-    /// Percents of the files on their way, when the size is known.
-    private(set) var progress: [String: Int] = [:]
+    /// Songs asked for and not here yet; those without `progress` wait for their turn.
+    private(set) var active: Set<String> = []
+    private(set) var progress: [String: DownloadProgress] = [:]
+    /// Everything asked for since nothing was on its way: what the overall progress is counted from.
+    private(set) var batch: Set<String> = []
     private var followed: [String: Followed] = [:]
 
     @ObservationIgnored private let account: String
     @ObservationIgnored private let repository: any MusicRepository
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let transport: DownloadTransport
-    @ObservationIgnored private var active: Set<String> = []
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var restoring: Task<Void, Never>?
     @ObservationIgnored private var isAttached = false
@@ -115,6 +117,12 @@ final class DownloadsStore {
         let episodes = singles.filter { $0.kind == .episode && $0.albumID == id }
         guard let first = episodes.first else { return nil }
         return PodcastDetail(podcast: Podcast(id: id, title: first.artist ?? "", artworkID: first.artworkID), episodes: episodes.map { Episode(song: $0) }, isPartial: true)
+    }
+
+    /// From 0 to 1, each file counting the same.
+    func share(of ids: Set<String>) -> Double {
+        guard !ids.isEmpty else { return 0 }
+        return ids.reduce(0) { $0 + (files[$1] != nil ? 1 : progress[$1]?.share ?? 0) } / Double(ids.count)
     }
 
     func file(for song: Song) -> URL? { files[song.id].map { directory.appending(path: $0.name) } }
@@ -240,6 +248,7 @@ final class DownloadsStore {
         let task = restoring ?? Task {
             await read()
             active = await transport.attach { [weak self] in self?.handle($0) }
+            batch = active
             isAttached = true
             sync()
         }
@@ -272,15 +281,19 @@ final class DownloadsStore {
         let unwanted = active.subtracting(wanted)
         if !unwanted.isEmpty {
             active.subtract(unwanted)
+            batch.subtract(unwanted)
             for id in unwanted { progress[id] = nil }
             Task { await transport.cancel(unwanted) }
         }
         failed.formIntersection(wanted)
         for song in songs where files[song.id] == nil && !active.contains(song.id) && !failed.contains(song.id) {
             active.insert(song.id)
+            batch.insert(song.id)
             transport.start(song.id, from: repository.streamURL(for: song, quality: settings.downloadQuality, fallback: nil),
-                            as: Self.name(for: song, quality: settings.downloadQuality), cellular: settings.downloadsOnCellular)
+                            as: Self.name(for: song, quality: settings.downloadQuality),
+                            expected: Self.expectedSize(of: song, quality: settings.downloadQuality), cellular: settings.downloadsOnCellular)
         }
+        if active.isEmpty { batch = [] }
         fetchCovers(Set((songs.map(\.artworkID) + collections.map(\.artworkID)).compactMap(\.self)))
         save()
     }
@@ -294,6 +307,12 @@ final class DownloadsStore {
         return hash(song.id) + "." + format
     }
 
+    /// MP3 of a chosen bit rate takes as much as the song is long; anything else can't be told beforehand.
+    static func expectedSize(of song: Song, quality: AudioQuality) -> Int64? {
+        guard song.kind == .music, song.duration > 0, let bitRate = quality.bitRate else { return nil }
+        return Int64(song.duration * bitRate * 125)
+    }
+
     private nonisolated static func hash(_ id: String) -> String { SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined() }
 
     private func delete(_ name: String) {
@@ -302,9 +321,10 @@ final class DownloadsStore {
     }
 
     private func handle(_ event: DownloadTransport.Event) {
+        defer { if active.isEmpty, !batch.isEmpty { batch = [] } }
         switch event {
-        case .progress(let id, let percent):
-            if active.contains(id) { progress[id] = percent }
+        case .progress(let id, let new):
+            if active.contains(id) { progress[id] = new }
         case .finished(let id, let name, let size):
             active.remove(id)
             progress[id] = nil

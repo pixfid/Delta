@@ -28,7 +28,7 @@ struct SongRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: Space.s)
-                if library.downloads.contains(song) { Image(systemName: "arrow.down").font(.caption2.weight(.semibold)).foregroundStyle(.inkSoft) }
+                DownloadMark(id: song.id)
                 if isStarred { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.inkSoft) }
                 Text(TimeText.clock(Double(song.duration))).font(.digits).foregroundStyle(.inkSoft)
             }
@@ -39,7 +39,7 @@ struct SongRow: View {
         .contextMenu { SongMenu(song: song) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [song.title, song.artist, TimeText.spoken(Double(song.duration)),
-                                                     library.downloads.contains(song) ? String(localized: "Downloaded") : nil].compactMap(\.self).joined(separator: ", ")))
+                                                     downloadState].compactMap(\.self).joined(separator: ", ")))
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { play() }
         .accessibilityAction(named: "Play next") { library.playback.playNext([song]) }
@@ -59,6 +59,11 @@ struct SongRow: View {
         }
     }
 
+    private var downloadState: String? {
+        let downloads = library.downloads
+        return downloads.contains(song) ? String(localized: "Downloaded") : downloads.active.contains(song.id) ? String(localized: "Downloading") : nil
+    }
+
     @ViewBuilder private func leading(_ isCurrent: Bool) -> some View {
         switch lead {
         case .artwork:
@@ -72,6 +77,25 @@ struct SongRow: View {
                 }
             }
             .frame(width: 28, alignment: .leading)
+        }
+    }
+}
+
+/// Whether a song is on the iPhone, or how far it is. Apart from the row: the number changes many times a second.
+struct DownloadMark: View {
+    let id: String
+    @Environment(LibrarySession.self) private var library
+
+    var body: some View {
+        let downloads = library.downloads
+        if downloads.files[id] != nil {
+            Image(systemName: "arrow.down").font(.caption2.weight(.semibold)).foregroundStyle(.inkSoft)
+        } else if downloads.failed.contains(id) {
+            Image(systemName: "exclamationmark").font(.caption2.weight(.semibold)).foregroundStyle(.alarm)
+        } else if let progress = downloads.progress[id] {
+            Text(verbatim: progress.text).font(.digits).foregroundStyle(.lamp)
+        } else if downloads.active.contains(id) {
+            Image(systemName: "ellipsis").font(.caption2.weight(.semibold)).foregroundStyle(.lamp)
         }
     }
 }
@@ -90,7 +114,7 @@ struct SongMenu: View {
         }
         Button("Add to playlist…", systemImage: "music.note.list") { router.songForPlaylist = song }
         if library.downloads.isSingle(song) {
-            Button("Remove from iPhone", systemImage: "trash") { library.downloads.remove(song) }
+            Button(library.downloads.active.contains(song.id) ? "Cancel the download" : "Remove from iPhone", systemImage: "trash") { library.downloads.remove(song) }
         } else if !library.downloads.contains(song) {
             Button("Download", systemImage: "arrow.down") { library.downloads.add(song) }
         }

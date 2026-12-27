@@ -2,6 +2,25 @@ import Foundation
 import OSLog
 import UIKit
 
+/// How far a file is. The server doesn't know the size of a song it is still converting.
+enum DownloadProgress: Hashable, Sendable {
+    case percent(Int), megabytes(Int)
+
+    init(received: Int64, of total: Int64, isExact: Bool) {
+        // A guess may turn out too small: the last percent waits for the file itself.
+        self = total > 0 ? .percent(Int(min(received * 100 / total, isExact ? 100 : 99))) : .megabytes(Int(received / 1_000_000))
+    }
+
+    var share: Double { if case .percent(let percent) = self { Double(percent) / 100 } else { 0 } }
+
+    var text: String {
+        switch self {
+        case .percent: share.formatted(.percent)
+        case .megabytes(let count): ByteCountFormatter.string(fromByteCount: Int64(count) * 1_000_000, countStyle: .file)
+        }
+    }
+}
+
 /// Fetches files through the system's background session: it goes on while the app is
 /// suspended, and wakes it when everything is done. One for the app's whole life,
 /// since the system allows a single session of a name.
@@ -9,8 +28,7 @@ final class DownloadTransport: NSObject, Sendable {
     enum Event: Sendable {
         case finished(id: String, file: String, size: Int)
         case failed(id: String)
-        /// Whole percents; nothing comes for a file whose size the server doesn't know yet.
-        case progress(id: String, percent: Int)
+        case progress(id: String, DownloadProgress)
         /// Everything that happened while the app was suspended has been told.
         case caughtUp
     }
@@ -26,8 +44,8 @@ final class DownloadTransport: NSObject, Sendable {
     private let configuration: URLSessionConfiguration
     @MainActor private var session: URLSession?
     @MainActor private var handler: ((Event) -> Void)?
-    /// What was told last, by task: the system reports far more often than a percent passes.
-    private let told = OSAllocatedUnfairLock(initialState: [Int: Int]())
+    /// What was told last, by task: the system reports far more often than the number changes.
+    private let told = OSAllocatedUnfairLock(initialState: [Int: DownloadProgress]())
 
     init(directory: URL, configuration: URLSessionConfiguration) {
         self.directory = directory
@@ -42,11 +60,13 @@ final class DownloadTransport: NSObject, Sendable {
         return Set(await session!.allTasks.compactMap { Self.names($0)?.id })
     }
 
-    @MainActor func start(_ id: String, from url: URL, as file: String, cellular: Bool) {
+    /// - Parameter expected: about how many bytes will come, for when the server doesn't say.
+    @MainActor func start(_ id: String, from url: URL, as file: String, expected: Int64?, cellular: Bool) {
         var request = URLRequest(url: url)
         request.allowsCellularAccess = cellular
         request.allowsExpensiveNetworkAccess = cellular
         guard let task = session?.downloadTask(with: request) else { return }
+        if let expected { task.countOfBytesClientExpectsToReceive = expected }
         task.taskDescription = file + "\n" + id
         task.resume()
     }
@@ -90,10 +110,11 @@ extension DownloadTransport: URLSessionDownloadDelegate {
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard totalBytesExpectedToWrite > 0, let id = Self.names(downloadTask)?.id else { return }
-        let percent = Int(min(totalBytesWritten * 100 / totalBytesExpectedToWrite, 100)), key = downloadTask.taskIdentifier
-        guard told.withLock({ $0.updateValue(percent, forKey: key) }) != percent else { return }
-        tell(.progress(id: id, percent: percent))
+        guard let id = Self.names(downloadTask)?.id else { return }
+        let isExact = totalBytesExpectedToWrite > 0, key = downloadTask.taskIdentifier
+        let progress = DownloadProgress(received: totalBytesWritten, of: isExact ? totalBytesExpectedToWrite : downloadTask.countOfBytesClientExpectsToReceive, isExact: isExact)
+        guard told.withLock({ $0.updateValue(progress, forKey: key) }) != progress else { return }
+        tell(.progress(id: id, progress))
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {

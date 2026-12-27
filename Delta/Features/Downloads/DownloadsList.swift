@@ -22,10 +22,10 @@ struct DownloadKey: View {
             let ids = Set(collection.songs.map(\.id)), done = ids.count { downloads.files[$0] != nil }
             if done == ids.count {
                 key("Downloaded", "checkmark") { confirmsRemoval = true }
-            } else if !ids.isDisjoint(with: downloads.failed) {
+            } else if ids.isDisjoint(with: downloads.active), !ids.isDisjoint(with: downloads.failed) { // the rest comes first
                 key("Not everything is downloaded. Try again", "arrow.clockwise") { downloads.retry() }
             } else {
-                key("Downloading: \(done) of \(ids.count)", "arrow.down.to.line") { confirmsRemoval = true }
+                Button { confirmsRemoval = true } label: { DownloadingLine(ids: ids) }.buttonStyle(KeyStyle(kind: .bare))
             }
         }
     }
@@ -36,6 +36,39 @@ struct DownloadKey: View {
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, Space.l)
         }
         .buttonStyle(KeyStyle(kind: .bare))
+    }
+}
+
+/// How far several downloads are together.
+struct DownloadingLine: View {
+    let ids: Set<String>
+    @Environment(LibrarySession.self) private var library
+    @Environment(AppModel.self) private var app
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        let downloads = library.downloads, share = downloads.share(of: ids), done = ids.count { downloads.files[$0] != nil }
+        HStack(spacing: Space.s) {
+            Label(title(done), systemImage: "arrow.down.to.line").font(.label).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            Text(share, format: .percent.precision(.fractionLength(0)).rounded(rule: .down)).font(.digits)
+        }
+        .monospacedDigit()
+        .foregroundStyle(.lamp)
+        .frame(minHeight: 52)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(.rule).overlay { Rectangle().fill(.lamp).scaleEffect(x: share, anchor: .leading) }.frame(height: 2)
+        }
+        .padding(.horizontal, Space.l)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func title(_ done: Int) -> LocalizedStringKey {
+        guard library.downloads.progress.isEmpty else { return "Downloading: \(done) of \(ids.count)" }
+        if !app.reachability.isOnline { return "Waiting for the network: \(done) of \(ids.count)" }
+        if app.reachability.isExpensive, !settings.downloadsOnCellular { return "Waiting for Wi‑Fi: \(done) of \(ids.count)" }
+        return "Downloading: \(done) of \(ids.count)"
     }
 }
 
@@ -64,12 +97,16 @@ struct DownloadsList: View {
                     }
                     .buttonStyle(KeyStyle(kind: .bare))
                     .plainRow()
-                } else if ready.count < chosen.count {
-                    Text("Downloading: \(ready.count) of \(chosen.count)").font(.digits).foregroundStyle(.inkSoft)
-                        .padding(.horizontal, Space.l).frame(minHeight: Space.touch).plainRow()
                 }
+                if !downloads.batch.isEmpty { DownloadingLine(ids: downloads.batch).plainRow() }
             }
-            ForEach(downloads.collections) { row($0).plainRow() }
+            ForEach(downloads.collections) { collection in
+                HStack(spacing: 0) {
+                    row(collection)
+                    CollectionShare(collection: collection)
+                }
+                .plainRow()
+            }
             if !songs.isEmpty {
                 SectionTitle("Songs").plainRow()
                 ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
@@ -93,6 +130,19 @@ struct DownloadsList: View {
             EntryRow(artworkID: playlist.artworkID, title: playlist.name, detail: String(localized: "\(collection.songs.count) songs")) {
                 router.open(.playlist(playlist.id))
             }
+        }
+    }
+}
+
+private struct CollectionShare: View {
+    let collection: DownloadedCollection
+    @Environment(LibrarySession.self) private var library
+
+    var body: some View {
+        let ids = Set(collection.songs.map(\.id))
+        if !ids.isDisjoint(with: library.downloads.active) {
+            Text(library.downloads.share(of: ids), format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
+                .font(.digits).foregroundStyle(.lamp).padding(.trailing, Space.l)
         }
     }
 }

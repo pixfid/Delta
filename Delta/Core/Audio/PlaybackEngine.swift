@@ -22,8 +22,8 @@ enum EngineEvent: Sendable {
     case status(EngineStatus)
     case time(Double)
     case duration(Double)
-    /// What a broadcast turned out to be coded with, once it plays.
-    case codec(String)
+    /// What the sound turned out to be coded with, once it plays; kbps when the file tells.
+    case format(codec: String, bitRate: Int?)
     /// The next item started by itself.
     case advanced(UUID)
     /// The current item ended and none was queued.

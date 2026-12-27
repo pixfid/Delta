@@ -114,9 +114,14 @@ struct PodcastDTO: Decodable, Sendable {
         let artist: String?, duration: Int?, coverArt: String?, suffix: String?
         let channelId: String, description: String?, publishDate: String?, size: Int?
 
+        private var bitRate: Int? {
+            guard let size, let duration, duration > 0 else { return nil }
+            return BitRate.plausible(Double(size) * 8 / Double(duration))
+        }
+
         var model: Delta.Episode {
             Delta.Episode(song: Song(id: id, title: title, artist: artist, albumID: channelId, duration: duration ?? 0, artworkID: coverArt,
-                                     suffix: suffix, isStarred: false),
+                                     suffix: suffix, isStarred: false, bitRate: bitRate),
                           about: description, published: publishDate.flatMap { try? Date($0, strategy: .iso8601) }, size: size)
         }
     }

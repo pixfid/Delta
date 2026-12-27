@@ -21,13 +21,13 @@ final class PlaybackController {
         return mp3Streams.contains(current.id) ? false : current.song.isLossless
     }
 
-    private var codec: String?
+    private struct Format: Equatable { var codec: String, bitRate: Int? }
+    private var format: Format?
 
-    /// How a station's stream is coded: "MP3 · 128 kbps". Nearly all of them are lossy, so that alone would say nothing.
+    /// How a station or an episode is coded: "MP3 · 128 kbps". Nearly all of them are lossy, so that alone would say nothing.
     var streamFormat: String? {
-        guard isLive else { return nil }
-        let parts = [codec, current?.song.bitRate.map { String(localized: "\($0) kbps") }].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        guard let song = current?.song, song.kind != .music else { return nil }
+        return song.format(codec: format?.codec, bitRate: format?.bitRate)
     }
 
     /// What the station playing now says is on.
@@ -165,7 +165,7 @@ final class PlaybackController {
     private func setCurrent(_ item: QueueItem?) {
         if current != item {
             current = item
-            codec = nil
+            format = nil
             forgetOnAir()
         }
         clock.duration = Double(item?.song.duration ?? 0)
@@ -337,7 +337,9 @@ final class PlaybackController {
             guard !isLive else { return } // the player's guess at what has no end
             clock.duration = seconds
             onChange?()
-        case .codec(let name): if isLive, codec != name { codec = name }
+        case .format(let codec, let bitRate):
+            let new = Format(codec: codec, bitRate: bitRate)
+            if current?.song.kind != .music, format != new { format = new }
         case .advanced(let id): advanced(to: id)
         case .finished: ended()
         case .failed(let failure): failed(failure)

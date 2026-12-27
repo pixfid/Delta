@@ -736,6 +736,36 @@
         }
       }
     },
+    "Downloading" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается"
+          }
+        }
+      }
+    },
+    "Waiting for the network: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт сети: %lld из %lld"
+          }
+        }
+      }
+    },
+    "Waiting for Wi‑Fi: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт Wi‑Fi: %lld из %lld"
+          }
+        }
+      }
+    },
     "Downloads" : {
       "localizations" : {
         "ru" : {

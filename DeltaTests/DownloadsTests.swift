@@ -178,6 +178,29 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     }
 
+    @Test func progressIsCountedFromWhatWasAskedForTogether() async {
+        let store = store()
+        await store.restore()
+        store.add(song("0"))
+        #expect(store.batch == ["0"] && store.active == ["0"])
+        #expect(await eventually { store.files.count == 1 })
+        #expect(store.batch.isEmpty)
+        store.add(album("al", songs(3)))
+        #expect(store.batch == ["1", "2"], "what is already here isn't progress")
+        #expect(store.share(of: ["0", "1", "2", "3"]) == 0.25)
+        store.remove(DownloadedCollection.id(album: "al"))
+        #expect(store.batch.isEmpty && store.active.isEmpty, "nothing goes on after a change of mind")
+    }
+
+    @Test func aSongBeingConvertedHasProgressToo() {
+        #expect(DownloadProgress(received: 50, of: 200, isExact: true) == .percent(25))
+        #expect(DownloadProgress(received: 300, of: 200, isExact: false) == .percent(99), "a guess is never the end")
+        #expect(DownloadProgress(received: 7_900_000, of: 0, isExact: false) == .megabytes(7))
+        #expect(DownloadsStore.expectedSize(of: song("1", duration: 100), quality: .high) == 4_000_000)
+        #expect(DownloadsStore.expectedSize(of: song("1", duration: 100), quality: .original) == nil)
+        #expect(DownloadsStore.expectedSize(of: song("pe-1", duration: 100), quality: .high) == nil, "episodes come as they are")
+    }
+
     @Test func theFileIsNamedAfterWhatTheServerSends() {
         #expect(DownloadsStore.name(for: song("1", suffix: "m4a"), quality: .original).hasSuffix(".m4a"))
         #expect(DownloadsStore.name(for: song("1", suffix: "ape"), quality: .original).hasSuffix(".flac"))

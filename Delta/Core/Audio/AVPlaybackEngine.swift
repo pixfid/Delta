@@ -244,13 +244,18 @@ final class AVPlaybackEngine: PlaybackEngine {
         default: wantsPlay ? .waiting : .paused
         }
         onEvent?(.status(status))
-        if status == .playing, let current, current.source.isLive, let codec = Self.codec(of: current.item) { onEvent?(.codec(codec)) }
+        if status == .playing, let current, let (codec, bitRate) = Self.format(of: current.item) { onEvent?(.format(codec: codec, bitRate: current.source.isLive ? nil : bitRate)) }
     }
 
     /// Read from the stream itself: the server doesn't tell it.
-    private static func codec(of item: AVPlayerItem) -> String? {
-        let formats = item.tracks.compactMap(\.assetTrack).flatMap { $0.formatDescriptions as? [CMFormatDescription] ?? [] }
-        return formats.lazy.compactMap { codecName($0.mediaSubType.rawValue) }.first
+    private static func format(of item: AVPlayerItem) -> (codec: String, bitRate: Int?)? {
+        for track in item.tracks.compactMap(\.assetTrack) {
+            let formats = track.formatDescriptions as? [CMFormatDescription] ?? []
+            if let codec = formats.lazy.compactMap({ codecName($0.mediaSubType.rawValue) }).first {
+                return (codec, BitRate.plausible(Double(track.estimatedDataRate)))
+            }
+        }
+        return nil
     }
 
     nonisolated static func codecName(_ format: AudioFormatID) -> String? {

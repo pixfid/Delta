@@ -82,7 +82,8 @@ struct EpisodeRow: View {
 
     private var facts: String {
         let duration = episode.song.duration
-        return [showsPodcast ? episode.song.artist : nil, episode.published?.formatted(date: .abbreviated, time: .omitted), duration > 0 ? TimeText.length(duration) : nil]
+        return [showsPodcast ? episode.song.artist : nil, episode.published?.formatted(date: .abbreviated, time: .omitted), duration > 0 ? TimeText.length(duration) : nil,
+                episode.song.format()]
             .compactMap(\.self).joined(separator: " · ")
     }
 }
@@ -106,10 +107,10 @@ private struct PodcastDownloads: View {
                 ask(Text("Remove every downloaded episode of this podcast?"), "Remove from iPhone", isDestructive: true) { downloads.remove(Set(here.map(\.id))) }
             case nil:
                 if !missing.isEmpty { key("Download all episodes", "arrow.down") { question = .add } }
-                if here.contains(where: { downloads.failed.contains($0.id) }) {
+                if here.contains(where: { downloads.failed.contains($0.id) }), !here.contains(where: { downloads.active.contains($0.id) }) {
                     key("Not everything is downloaded. Try again", "arrow.clockwise") { downloads.retry() }
                 } else if done < here.count {
-                    key("Downloading: \(done) of \(here.count)", "arrow.down.to.line") { question = .remove }
+                    Button { question = .remove } label: { DownloadingLine(ids: Set(here.map(\.id))) }.buttonStyle(KeyStyle(kind: .bare))
                 } else if done > 0 {
                     key("Downloaded: \(done) of \(detail.episodes.count)", "checkmark") { question = .remove }
                 }
@@ -168,8 +169,8 @@ private struct EpisodeDownloadKey: View {
                     .accessibilityLabel("Not downloaded. Try again")
             } else if downloads.isSingle(song) {
                 Button { downloads.remove(song) } label: { 
-                    if let percent = downloads.progress[song.id] {
-                        Text(Double(percent) / 100, format: .percent).font(.digits).foregroundStyle(.lamp).lineLimit(1).minimumScaleFactor(0.6)
+                    if let progress = downloads.progress[song.id] {
+                        Text(verbatim: progress.text).font(.digits).foregroundStyle(.lamp).lineLimit(1).minimumScaleFactor(0.6)
                             .frame(width: 60).frame(minHeight: Space.touch).contentShape(.rect)
                     } else {
                         icon("ellipsis", .inkSoft)

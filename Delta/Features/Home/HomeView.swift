@@ -23,6 +23,12 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         header
+                        if !library.downloads.batch.isEmpty {
+                            Button { router.show(.downloads, isListed: settings.librarySections.contains(.downloads)) } label: { DownloadingLine(ids: library.downloads.batch) }
+                                .buttonStyle(KeyStyle(kind: .bare))
+                                .accessibilityHint("Open downloads")
+                                .padding(.bottom, Space.m)
+                        }
                         if content.newest.isEmpty {
                             EmptyState(title: "The library is empty", message: "Add music to the server’s folders and scan them. Pull down to check again.")
                         } else {

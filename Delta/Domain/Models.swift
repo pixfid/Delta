@@ -17,7 +17,7 @@ struct Song: Identifiable, Hashable, Codable, Sendable {
     var isStarred: Bool
     /// Whether the source keeps every sample; nil when the server doesn't tell.
     var isLossless: Bool?
-    /// What a station says about its stream, in kbps.
+    /// What a station says about its stream, or an episode's size about its file, in kbps.
     var bitRate: Int?
     /// Everyone named in the tag, when there are several.
     var artists: [ArtistLink]?
@@ -28,6 +28,13 @@ struct Song: Identifiable, Hashable, Codable, Sendable {
     enum Kind { case music, station, episode }
     /// The server marks them in the id, which saved queues keep as well.
     var kind: Kind { id.hasPrefix("ir-") ? .station : id.hasPrefix("pe-") ? .episode : .music }
+
+    /// "MP3 · 128 kbps". Measured values go first, what the server knows stands in for them.
+    func format(codec: String? = nil, bitRate measured: Int? = nil) -> String? {
+        let names = ["mp3": "MP3", "m4a": "AAC", "m4b": "AAC", "aac": "AAC", "ogg": "Ogg", "oga": "Ogg", "opus": "Opus", "flac": "FLAC", "wav": "WAV"]
+        let parts = [codec ?? suffix.flatMap { names[$0.lowercased()] }, (measured ?? bitRate).map { String(localized: "\($0) kbps") }].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 }
 
 /// ReplayGain: how far a song is from the common loudness, in decibels, and its highest sample (1 is full scale).
@@ -36,6 +43,17 @@ struct Loudness: Hashable, Codable, Sendable {
     var albumGain: Double?
     var trackPeak: Double?
     var albumPeak: Double?
+}
+
+enum BitRate {
+    /// An average in kbps, or nil when it can't be that of a recording: feeds often tell nonsense about sizes.
+    /// Tags and a cover inside the file add a little, so a value close to a usual one is that one.
+    static func plausible(_ bitsPerSecond: Double) -> Int? {
+        let kbps = bitsPerSecond / 1000
+        guard (24...512).contains(kbps) else { return nil }
+        let usual = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320].min { abs(Double($0) - kbps) < abs(Double($1) - kbps) }!
+        return abs(Double(usual) - kbps) <= Double(usual) * 0.04 ? usual : Int(kbps.rounded())
+    }
 }
 
 enum Leveling: String, CaseIterable, Identifiable, Sendable {
