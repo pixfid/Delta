@@ -72,6 +72,29 @@ import Testing
         #expect(playback.current?.song.id == "0")
     }
 
+    @Test func swipeLeadsToTheSongsBesideAndStopsAtTheEnds() throws {
+        playback.play(songs(3), startAt: 1)
+        engine.send(.status(.playing))
+        engine.send(.time(50))
+        // Far into the song the button would only rewind it.
+        playback.turn(to: try #require(playback.neighbour(forward: false)))
+        #expect(playback.current?.song.id == "0")
+        #expect(playback.neighbour(forward: false) == nil)
+        playback.pause()
+        playback.turn(to: try #require(playback.neighbour(forward: true)))
+        playback.turn(to: try #require(playback.neighbour(forward: true)))
+        #expect(playback.current?.song.id == "2")
+        #expect(!playback.isActive)
+        #expect(playback.neighbour(forward: true) == nil)
+    }
+
+    @Test func aLoneSongHasNoNeighbourEvenWhenRepeated() {
+        playback.play(songs(1))
+        playback.cycleRepeat()
+        #expect(playback.neighbour(forward: true) == nil)
+        #expect(playback.neighbour(forward: false) == nil)
+    }
+
     @Test func undecodableSongIsRetriedAsFLACAndMP3ThenSkipped() {
         playback.play(songs(3))
         engine.send(.failed(.unplayable))

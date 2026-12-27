@@ -219,20 +219,35 @@ final class PlaybackController {
 
     func next() {
         guard let index = queue.nextIndex(automatic: false) else { return finish() }
-        queue.select(index)
-        failuresInARow = 0
-        startCurrent(playing: isActive || status == .failed)
+        turn(to: index)
     }
 
     /// Back to the start of the song, or to the previous one right at its start.
     func previous() {
         if clock.position <= 3 || isLive, let index = queue.previousIndex() {
-            queue.select(index)
-            failuresInARow = 0
-            startCurrent(playing: isActive || status == .failed)
+            turn(to: index)
         } else {
             seek(to: 0)
         }
+    }
+
+    /// What a swipe leads to; nil at the end of the queue.
+    func neighbour(forward: Bool) -> QueueItem? {
+        guard let index = forward ? queue.nextIndex(automatic: false) : queue.previousIndex(), index != queue.index else { return nil }
+        return queue.items[index]
+    }
+
+    /// Unlike `previous`, always changes the song.
+    func turn(to item: QueueItem) {
+        guard let index = queue.position(of: item.id) else { return }
+        turn(to: index)
+    }
+
+    /// Paused stays paused.
+    private func turn(to index: Int) {
+        queue.select(index)
+        failuresInARow = 0
+        startCurrent(playing: isActive || status == .failed)
     }
 
     func seek(to position: Double) {

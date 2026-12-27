@@ -11,6 +11,11 @@ struct PlayerView: View {
     @State private var showsQueue = false
     @State private var pull: CGFloat = 0
     @State private var width: CGFloat = 393
+    /// How far the cover is moved aside, and which neighbour stands next to it.
+    @State private var swipe: CGFloat = 0
+    @State private var showsNext = true
+    /// A drag keeps the direction it began with.
+    @State private var drag: (start: CGPoint, isSideways: Bool)?
 
     var body: some View {
         let playback = library.playback
@@ -18,20 +23,24 @@ struct PlayerView: View {
         // uncovered from below. 120 is more than any safe areas.
         let below = isArriving && !reduceMotion ? screen.height + 120 : 0
         VStack(spacing: 0) {
-            if let song = playback.current?.song {
+            if let item = playback.current {
+                let song = item.song
                 // The cover gives way: on a small screen or with large type the
                 // controls keep their size and the picture is cropped.
-                Artwork(id: song.artworkID, side: 393, shift: -below)
+                covers(item, shift: -below)
                     .frame(maxWidth: .infinity, minHeight: 90, maxHeight: width)
                     .layoutPriority(-1)
-                Spacer(minLength: Space.m)
-                names(song)
-                Spacer(minLength: Space.m)
-                Scale(clock: playback.clock, tint: library.accent.color, isLive: playback.isLive, scrub: $scrub) { playback.seek(to: $0) }
-                PlayerTimes(clock: playback.clock, scrub: scrub, status: playback.status, isLive: playback.isLive, isLossless: playback.isLossless, streamFormat: playback.streamFormat)
-                Spacer(minLength: Space.m)
-                transport
-                options
+                Group {
+                    Spacer(minLength: Space.m)
+                    names(song)
+                    Spacer(minLength: Space.m)
+                    Scale(clock: playback.clock, tint: library.accent.color, isLive: playback.isLive, scrub: $scrub) { playback.seek(to: $0) }
+                    PlayerTimes(clock: playback.clock, scrub: scrub, status: playback.status, isLive: playback.isLive, isLossless: playback.isLossless, streamFormat: playback.streamFormat)
+                    Spacer(minLength: Space.m)
+                    transport
+                    options
+                }
+                .animation(nil, value: item.id) // a swipe moves only the cover
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,9 +59,11 @@ struct PlayerView: View {
             withAnimation(.panel) { isArriving = false }
         }
         .gesture(DragGesture(minimumDistance: 16).onChanged { value in
-            pull = max(value.translation.height, 0)
+            if isSideways(value) { follow(value.translation.width) } else { pull = max(value.translation.height, 0) }
         }.onEnded { value in
-            if value.translation.height > 120 || value.predictedEndTranslation.height > 400 {
+            if isSideways(value) {
+                release(value)
+            } else if value.translation.height > 120 || value.predictedEndTranslation.height > 400 {
                 router.isPlayerOpen = false
             } else {
                 withAnimation(.panel) { pull = 0 }
@@ -61,6 +72,45 @@ struct PlayerView: View {
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { router.isPlayerOpen = false }
         .sheet(isPresented: $showsQueue) { QueueView() }
+    }
+
+    private func covers(_ item: QueueItem, shift: CGFloat) -> some View {
+        let beside = reduceMotion ? nil : library.playback.neighbour(forward: showsNext)
+        return ZStack {
+            // The same view goes from beside to the middle, so it moves instead of being replaced.
+            ForEach([item, beside].compactMap(\.self)) { shown in
+                Artwork(id: shown.song.artworkID, side: 393, shift: shift)
+                    .offset(x: swipe + (shown == item ? 0 : showsNext ? width : -width))
+            }
+        }
+        .clipped()
+    }
+
+    private func isSideways(_ value: DragGesture.Value) -> Bool {
+        if let drag, drag.start == value.startLocation { return drag.isSideways }
+        let isSideways = abs(value.translation.width) > abs(value.translation.height)
+        drag = (value.startLocation, isSideways)
+        return isSideways
+    }
+
+    private func follow(_ distance: CGFloat) {
+        guard !reduceMotion else { return }
+        showsNext = distance < 0
+        // Nothing on that side: the cover gives a little and returns.
+        swipe = library.playback.neighbour(forward: showsNext) == nil ? distance / 5 : distance
+    }
+
+    /// To the left is the next song, to the right the previous one.
+    private func release(_ value: DragGesture.Value) {
+        let distance = value.translation.width, forward = distance < 0
+        let isFar = abs(distance) > width * 0.3 || (forward ? -1 : 1) * value.predictedEndTranslation.width > width * 0.6
+        withAnimation(.panel) {
+            if isFar, let item = library.playback.neighbour(forward: forward) {
+                library.playback.turn(to: item)
+                showsNext = !forward // the song left behind is on the other side now
+            }
+            swipe = 0
+        }
     }
 
     private func names(_ song: Song) -> some View {
